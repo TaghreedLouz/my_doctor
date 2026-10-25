@@ -1,0 +1,41 @@
+class ApiSettings {
+  ApiSettings._();
+  static const String baseUrl = 'https://dori.toldpath.com/api/v1';
+  static const String placeSlug = 'medink';
+  static const String place = '$baseUrl/places/$placeSlug';
+  static const Duration timeout = Duration(seconds: 25);
+
+  static const String ping = '$baseUrl/ping';
+  static const String placeInfo = place;
+  static const String home = '$place/home';
+  static const String categories = '$place/categories';
+  static const String services = '$place/services';
+  static String serviceDetails(Object id) => '$services/$id';
+  static String serviceReviews(Object id) => '${serviceDetails(id)}/reviews';
+  static const String staff = '$place/staff';
+  static String staffDetails(Object id) => '$staff/$id';
+  static const String reviews = '$place/reviews';
+  static const String login = '$place/auth/login';
+  static const String register = '$place/auth/register';
+  static const String logout = '$place/auth/logout';
+  static const String profile = '$place/auth/me';
+  static const String updateProfile = '$place/auth/profile';
+  static const String availabilityDays = '$place/availability/days';
+  static const String availabilitySlots = '$place/availability/slots';
+  static const String bookings = '$place/bookings';
+  static String bookingDetails(Object id) => '$bookings/$id';
+  static String cancelBooking(Object id) => '${bookingDetails(id)}/cancel';
+  static String rescheduleBooking(Object id) => '${bookingDetails(id)}/reschedule';
+  static String reviewBooking(Object id) => '${bookingDetails(id)}/review';
+  static const String waitlist = '$place/waitlist';
+  static String waitlistDetails(Object id) => '$waitlist/$id';
+  static String claimWaitlist(Object id) => '${waitlistDetails(id)}/claim';
+  static const String queue = '$place/queue';
+  static const String queueTickets = '$queue/tickets';
+  static const String myTicket = '$queue/my-ticket';
+  static String cancelTicket(Object id) => '$queueTickets/$id/cancel';
+  static const String notifications = '$place/notifications';
+  static const String readAllNotifications = '$notifications/read-all';
+  static const String busyHours = '$place/insights/busy-hours';
+  static const String checkCoupon = '$place/coupons/check';
+}
