@@ -105,7 +105,7 @@ class ApiClient {
       );
       // Do not log response bodies or request payloads; they may contain
       // personal data. Status and error code are enough for diagnostics.
-      debugPrint('Dori API failure: HTTP ${response.statusCode}; code=${code ?? '—'}');
+      debugPrint('My Doctor API failure: HTTP ${response.statusCode}; code=${code ?? '—'}');
       throw ApiException(
         message,
         statusCode: response.statusCode,
@@ -114,7 +114,7 @@ class ApiClient {
         serverMessage: serverMessage,
       );
     }
-    // The documented Dori API contract always returns success=true for a
+    // The documented API contract always returns success=true for a
     // successful response. Never turn an unrecognized 2xx response into success.
     return map;
   }

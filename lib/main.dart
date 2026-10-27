@@ -20,14 +20,14 @@ Future<void> main() async {
   ));
   Get.put(AuthGetxController(), permanent: true);
   Get.put(HomeGetxController(), permanent: true);
-  runApp(const DoriApp());
+  runApp(const MyDoctorApp());
 }
 
-class DoriApp extends StatelessWidget {
-  const DoriApp({super.key});
+class MyDoctorApp extends StatelessWidget {
+  const MyDoctorApp({super.key});
   @override
   Widget build(BuildContext context) => GetMaterialApp(
-    title: 'دوري | منصة الحجوزات',
+    title: 'My Doctor',
     debugShowCheckedModeBanner: false,
     locale: const Locale('ar'),
     fallbackLocale: const Locale('ar'),

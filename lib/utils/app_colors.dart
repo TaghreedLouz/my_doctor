@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Central brand palette for Dori. Keep all app colours here so screens stay
+/// Central brand palette for My Doctor. Keep all app colours here so screens stay
 /// visually consistent and accessible when the identity changes.
 class AppColors {
   AppColors._();
@@ -17,7 +17,7 @@ class AppColors {
   static const success = Color(0xFF21865D);
 
   // Compatibility aliases used by existing widgets; they now point to the
-  // new Dori identity instead of the previous burgundy theme.
+  // new My Doctor identity instead of the previous burgundy theme.
   static const primary = action;
   static const primaryDark = ink;
   static const plum = ink;

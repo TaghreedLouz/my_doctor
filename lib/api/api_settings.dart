@@ -1,7 +1,7 @@
 class ApiSettings {
   ApiSettings._();
   static const String baseUrl = 'https://dori.toldpath.com/api/v1';
-  static const String placeSlug = 'medink';
+  static const String placeSlug = 'mydcotor';
   static const String place = '$baseUrl/places/$placeSlug';
   static const Duration timeout = Duration(seconds: 25);
 

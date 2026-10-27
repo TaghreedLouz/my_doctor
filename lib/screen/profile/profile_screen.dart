@@ -58,7 +58,7 @@ class ProfileScreen extends StatelessWidget {
 
           final name = user?.name.trim().isNotEmpty == true
               ? user!.name.trim()
-              : 'مستخدم دوري';
+              : 'مستخدم My Doctor';
           final email = user?.email.trim() ?? '';
           final phone = user?.phone.trim() ?? '';
           final avatar = user?.avatar.trim() ?? '';
@@ -165,7 +165,7 @@ class ProfileScreen extends StatelessWidget {
                 const SizedBox(height: 14),
                 const Center(
                   child: Text(
-                    'دوري • منصة الحجوزات',
+                    'My Doctor • منصة الحجوزات',
                     style: TextStyle(
                       color: AppColors.muted,
                       fontSize: 11,

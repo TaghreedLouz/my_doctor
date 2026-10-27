@@ -45,7 +45,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(23), border: Border.all(color: AppColors.line)),
                 child: const Icon(Icons.person_add_alt_1_rounded, size: 36, color: AppColors.action))),
               const SizedBox(height: 15),
-              const Text('إنشاء حساب في دوري', textAlign: TextAlign.center,
+              const Text('إنشاء حساب في My Doctor', textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900, color: AppColors.ink)),
               const SizedBox(height: 7),
               const Text('بياناتك تساعدنا على إدارة مواعيدك بصورة آمنة.', textAlign: TextAlign.center,
@@ -128,7 +128,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         if (widget.closeLoginAfterRegistration && Get.key.currentState?.canPop() == true) Get.back(result: true);
         await callback();
       } else {
-        Get.snackbar('تم إنشاء الحساب', 'أهلًا بك في دوري.');
+        Get.snackbar('تم إنشاء الحساب', 'أهلًا بك في My Doctor.');
       }
     } else {
       if (widget.closeLoginAfterRegistration) {

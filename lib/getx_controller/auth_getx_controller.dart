@@ -46,7 +46,7 @@ class AuthGetxController extends GetxController {
     isLoading.value = true;
     try {
       final res = await api.postPublic(ApiSettings.login, {
-        'email': email.trim(), 'password': password, 'device_name': 'Dori Flutter',
+        'email': email.trim(), 'password': password, 'device_name': 'My Doctor Flutter',
       });
       dynamic rawData = res['data'];
       if (rawData is Map && rawData['data'] is Map) rawData = rawData['data'];
@@ -81,7 +81,7 @@ class AuthGetxController extends GetxController {
       final res = await api.postPublic(ApiSettings.register, {
         'name': name.trim(), 'email': email.trim(), 'phone': phone.trim(),
         'password': password, 'password_confirmation': confirmation,
-        'device_name': 'Dori Flutter',
+        'device_name': 'My Doctor Flutter',
       });
       dynamic rawData = res['data'];
       if (rawData is Map && rawData['data'] is Map) rawData = rawData['data'];

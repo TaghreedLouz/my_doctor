@@ -59,7 +59,11 @@ class MedicalCard extends StatelessWidget {
                         ? Image.network(
                       item.image,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => _placeholder(),
+                      errorBuilder: (context, error, stackTrace) {
+                        debugPrint('Image URL: ${item.image}');
+                        debugPrint('Image loading error: $error');
+                        return _placeholder();
+                      },
                     )
                         : _placeholder(),
                   ),
@@ -161,9 +165,9 @@ class MedicalCard extends StatelessWidget {
 
                 // سهم التفاصيل مناسب لاتجاه الواجهة العربية RTL.
                 const Icon(
-                  Icons.chevron_left_rounded,
+                  Icons.arrow_forward_ios,
                   color: AppColors.muted,
-                  size: 21,
+                  size: 18,
                 ),
               ],
             ),
