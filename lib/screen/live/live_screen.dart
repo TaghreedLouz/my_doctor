@@ -875,6 +875,10 @@ class _LiveScreenState extends State<LiveScreen> with RouteAware {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back_ios),
+        onPressed: () => Navigator.pop(context),
+      ),
       title: const Text('الدور الحي'),
       actions: [
         IconButton(
@@ -1134,7 +1138,7 @@ class _LiveScreenState extends State<LiveScreen> with RouteAware {
                 label: Text(
                   takingNumber
                       ? 'جارٍ تأكيد رقمك...'
-                      : 'خذ رقمًا الآن',
+                       : 'خذ رقمًا الآن',
                 ),
               ),
           const SizedBox(height: 14),

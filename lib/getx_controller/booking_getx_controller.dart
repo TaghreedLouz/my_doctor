@@ -21,6 +21,7 @@ class BookingGetxController extends GetxController {
   final error = ''.obs;
   final bookingError = ''.obs;
   final lastCreatedBooking = Rxn<Map<String, dynamic>>();
+  final lastClaimedBooking = Rxn<Map<String, dynamic>>();
   final currentBooking = Rxn<Map<String, dynamic>>();
   final waitlist = <ApiItem>[].obs;
   final waitlistLoading = false.obs;
@@ -121,46 +122,113 @@ class BookingGetxController extends GetxController {
     }
   }
 
-  Future<bool> createBooking({String notes = '', String? couponCode, Map<String, dynamic> answers = const {}, String paymentMethod = 'cash'}) async {
+  Future<bool> createBooking({
+    String notes = '',
+    String? couponCode,
+    Map<String, dynamic> answers = const {},
+    String paymentMethod = 'cash',
+  }) async {
     final slot = selectedSlot.value;
     final startsAt = slot?.raw['starts_at'];
-    if (selectedServiceId.value == null) { _notify('تعذر الحجز', 'معرّف الخدمة غير موجود. ارجعي واختاري الخدمة من جديد.'); return false; }
-    if (selectedDay.value.isEmpty || slot == null || startsAt == null || '$startsAt'.isEmpty) {
-      _notify('اختاري الموعد', 'اختاري يومًا ووقتًا متاحًا قبل تأكيد الحجز.'); return false;
+
+    if (selectedServiceId.value == null) {
+      _notify('تعذر الحجز', 'معرّف الخدمة غير موجود. ارجعي واختاري الخدمة من جديد.');
+      return false;
     }
-    submitting.value = true; bookingError.value = ''; slotAlternatives.clear();
+
+    if (selectedDay.value.isEmpty || slot == null || startsAt == null || '$startsAt'.trim().isEmpty) {
+      _notify('اختاري الموعد', 'اختاري يومًا ووقتًا متاحًا قبل تأكيد الحجز.');
+      return false;
+    }
+
+    submitting.value = true;
+    bookingError.value = '';
+    lastCreatedBooking.value = null;
+    slotAlternatives.clear();
+
     try {
-      final res = await api.post(ApiSettings.bookings, {
+      // Send only values that the user actually supplied. The optional
+      // intake-fields section has been removed from the booking screen.
+      final payload = <String, dynamic>{
         'service_id': selectedServiceId.value,
-        'staff_id': selectedStaffId.value,
         'starts_at': startsAt,
-        'notes': notes.trim(),
-        'answers': answers,
-        'coupon_code': couponCode?.trim().isEmpty == true ? null : couponCode?.trim(),
         'payment_method': paymentMethod,
-      });
-      var created = _payload(res['data']);
-      if (created['booking'] is Map) created = Map<String, dynamic>.from(created['booking']);
-      if (created.isEmpty || created['id'] == null) {
-        throw const ApiException('وصل رد من الخادم لكن لم يرجع بيانات الحجز المتوقعة. لم نعرض الحجز كأنه مكتمل.');
+      };
+
+      if (selectedStaffId.value != null) {
+        payload['staff_id'] = selectedStaffId.value;
       }
-      lastCreatedBooking.value = created;
-      _notify('تم تأكيد الحجز', 'رقم الحجز: ${created['number'] ?? created['id']}');
+      if (notes.trim().isNotEmpty) {
+        payload['notes'] = notes.trim();
+      }
+      if (couponCode != null && couponCode.trim().isNotEmpty) {
+        payload['coupon_code'] = couponCode.trim();
+      }
+      if (answers.isNotEmpty) {
+        payload['answers'] = answers;
+      }
+
+      final res = await api.post(ApiSettings.bookings, payload);
+      var created = _payload(res['data'] ?? res);
+      if (created['booking'] is Map) {
+        created = Map<String, dynamic>.from(created['booking']);
+      } else if (created['data'] is Map && (created['data'] as Map)['booking'] is Map) {
+        created = Map<String, dynamic>.from((created['data'] as Map)['booking']);
+      }
+
+      final bookingId = created['id'] ?? created['booking_id'];
+      if (created.isEmpty || bookingId == null) {
+        throw const ApiException(
+          'وصل رد من الخادم لكن لم يرجع رقم الحجز المتوقع. لم نعرض الحجز كأنه مكتمل.',
+        );
+      }
+
+      lastCreatedBooking.value = <String, dynamic>{...created, 'id': bookingId};
+      _notify('تم تأكيد الحجز', 'رقم الحجز: ${created['number'] ?? bookingId}');
       return true;
     } catch (e) {
       bookingError.value = _message(e);
+
       if (e is ApiException && const {'SLOT_UNAVAILABLE', 'SLOT_TAKEN'}.contains(e.code?.toUpperCase())) {
         dynamic details = e.details;
         if (details is Map && details['data'] is Map) details = details['data'];
         final alternatives = details is Map ? details['alternatives'] : null;
         if (alternatives is List) {
-          slotAlternatives.assignAll(alternatives.whereType<Map>()
-            .map((item) => ApiItem.fromJson(Map<String, dynamic>.from(item))));
+          slotAlternatives.assignAll(
+            alternatives.whereType<Map>().map(
+                  (item) => ApiItem.fromJson(Map<String, dynamic>.from(item)),
+            ),
+          );
         }
       }
+
+      // If the API returns field-level validation, display it so the rejected
+      // field is identifiable instead of showing only a generic error.
+      if (e is ApiException && e.details is Map) {
+        final details = Map<String, dynamic>.from(e.details as Map);
+        final errors = details['errors'] ?? details['fields'] ?? details;
+        if (errors is Map) {
+          final messages = <String>[];
+          errors.forEach((key, value) {
+            if (value is List) {
+              for (final item in value) {
+                if ('$item'.trim().isNotEmpty) messages.add('$key: $item');
+              }
+            } else if (value != null && '$value'.trim().isNotEmpty) {
+              messages.add('$key: $value');
+            }
+          });
+          if (messages.isNotEmpty) {
+            bookingError.value = '${bookingError.value}\n${messages.join('\n')}';
+          }
+        }
+      }
+
       _notify('تعذر تأكيد الحجز', bookingError.value);
       return false;
-    } finally { submitting.value = false; }
+    } finally {
+      submitting.value = false;
+    }
   }
 
   Future<void> fetchBookings({String scope = 'upcoming'}) async {
@@ -291,8 +359,28 @@ class BookingGetxController extends GetxController {
   }
 
   Future<bool> claimWaitlist(Object id) async {
-    try { await api.post(ApiSettings.claimWaitlist(id)); await fetchWaitlist(); return true; }
-    catch (e) { _notify('تعذر حجز الموعد المعروض', _message(e)); return false; }
+    lastClaimedBooking.value = null;
+    try {
+      final res = await api.post(ApiSettings.claimWaitlist(id));
+      var data = _payload(res['data']);
+      if (data['booking'] is Map) {
+        data = Map<String, dynamic>.from(data['booking']);
+      } else if (data['data'] is Map && (data['data'] as Map)['booking'] is Map) {
+        data = Map<String, dynamic>.from((data['data'] as Map)['booking']);
+      }
+      final bookingId = data['id'] ?? data['booking_id'];
+      if (bookingId != null) {
+        lastClaimedBooking.value = <String, dynamic>{
+          ...data,
+          'id': bookingId,
+        };
+      }
+      await fetchWaitlist();
+      return true;
+    } catch (e) {
+      _notify('تعذر حجز الموعد المعروض', _message(e));
+      return false;
+    }
   }
 
   Future<bool> leaveWaitlist(Object id) async {

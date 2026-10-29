@@ -492,6 +492,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
       child: Scaffold(
         backgroundColor: const Color(0xFFF7FFFC),
         appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios),
+            onPressed: () => Navigator.pop(context),
+          ),
           backgroundColor: const Color(0xFFF7FFFC),
           foregroundColor: AppColors.ink,
           elevation: 0,

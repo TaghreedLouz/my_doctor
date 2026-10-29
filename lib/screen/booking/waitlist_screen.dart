@@ -7,6 +7,7 @@ import '../../preferences/user_getstorage.dart';
 import '../../utils/app_colors.dart';
 import '../../widget/states.dart';
 import '../auth/login_screen.dart';
+import 'booking_details_screen.dart';
 
 class WaitlistScreen extends StatefulWidget {
   const WaitlistScreen({super.key, required this.service, required this.date});
@@ -15,6 +16,10 @@ class WaitlistScreen extends StatefulWidget {
   @override State<WaitlistScreen> createState() => _WaitlistScreenState();
 }
 class _WaitlistScreenState extends State<WaitlistScreen> {
+  static const Color _waitBg = AppColors.background;
+  static const Color _waitPink = AppColors.peach;
+  static const Color _waitBurgundy = AppColors.action;
+  static const Color _waitLine = AppColors.line;
   final c = Get.find<BookingGetxController>();
   final notes = TextEditingController();
   TimeOfDay from = const TimeOfDay(hour: 9, minute: 0);
@@ -66,27 +71,46 @@ class _WaitlistScreenState extends State<WaitlistScreen> {
       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق'))],
     ));
   }
-  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('قائمة الانتظار'), actions: [IconButton(onPressed: c.fetchWaitlist, icon: const Icon(Icons.refresh_rounded))]), body: ListView(padding: const EdgeInsets.all(18), children: [
-    Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.line)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(widget.service.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.ink)), const SizedBox(height: 4), Text('اليوم: ${widget.date}', style: const TextStyle(color: AppColors.muted)), const SizedBox(height: 16),
+  @override Widget build(BuildContext context) => Scaffold(backgroundColor: _waitBg, appBar: AppBar(backgroundColor: _waitBg, title: const Text('قائمة الانتظار'), leading: IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: Get.back), actions: [IconButton(onPressed: c.fetchWaitlist, icon: const Icon(Icons.refresh_rounded))]), body: ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 24), children: [
+    Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: _waitLine), boxShadow: [BoxShadow(color: _waitBurgundy.withValues(alpha: .06), blurRadius: 18, offset: const Offset(0, 5))]), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(widget.service.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: _waitBurgundy)), const SizedBox(height: 4), Text('اليوم: ${widget.date}', style: const TextStyle(color: AppColors.muted)), const SizedBox(height: 16),
       const Text('الفترة المناسبة لك', style: TextStyle(fontWeight: FontWeight.w800)), const SizedBox(height: 10),
       Row(children: [Expanded(child: OutlinedButton.icon(onPressed: () => _chooseTime(true), icon: const Icon(Icons.access_time), label: Text('من ${_time(from)}'))), const SizedBox(width: 10), Expanded(child: OutlinedButton.icon(onPressed: () => _chooseTime(false), icon: const Icon(Icons.access_time_filled), label: Text('إلى ${_time(to)}')))]), const SizedBox(height: 12),
       TextField(controller: notes, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات (اختياري)')), const SizedBox(height: 16),
-      FilledButton(onPressed: sending ? null : _join, child: Text(sending ? 'جارٍ إرسال الطلب...' : 'الانضمام لقائمة الانتظار')),
+      FilledButton(style: FilledButton.styleFrom(backgroundColor: _waitBurgundy, minimumSize: const Size.fromHeight(50)), onPressed: sending ? null : _join, child: Text(sending ? 'جارٍ إرسال الطلب...' : 'انضمي للقائمة')),
     ])),
-    const SizedBox(height: 24), const Text('طلبات الانتظار النشطة', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.ink)), const SizedBox(height: 10),
+    const SizedBox(height: 24), const Text('طلبات الانتظار النشطة', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: _waitBurgundy)), const SizedBox(height: 10),
     Obx(() {
       if (c.waitlistLoading.value && c.waitlist.isEmpty) return const LoadingState(label: 'جارٍ تحميل طلبات الانتظار...');
       if (c.waitlistError.isNotEmpty && c.waitlist.isEmpty) return ErrorState(message: c.waitlistError.value, onRetry: () => c.fetchWaitlist());
       if (c.waitlist.isEmpty) return const Padding(padding: EdgeInsets.all(16), child: Text('لا توجد طلبات انتظار نشطة.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)));
       return Column(children: c.waitlist.map((item) {
-      final status = '${item.raw['status'] ?? ''}'; final id = item.raw['id']; final offer = item.raw['offer'] is Map ? Map<String, dynamic>.from(item.raw['offer']) : <String, dynamic>{};
-      return Container(margin: const EdgeInsets.only(bottom: 9), padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.line)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${item.raw['service_name'] ?? item.name}', style: const TextStyle(fontWeight: FontWeight.w800)), const SizedBox(height: 4), Text('الحالة: ${item.raw['status_label'] ?? status}', style: const TextStyle(color: AppColors.muted)),
-        if (id != null) Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: () => _showDetails(id), child: const Text('تفاصيل الطلب'))),
-        if (status == 'offered') ...[const SizedBox(height: 5), Text('الوقت المعروض: ${offer['time'] ?? 'تحققي من التفاصيل'}', style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)), if (offer['seconds_left'] != null) Padding(padding: const EdgeInsets.only(top: 5), child: _CountdownSeconds(seconds: int.tryParse('${offer['seconds_left']}') ?? 0)), const SizedBox(height: 8), FilledButton(onPressed: id == null ? null : () async { if (await c.claimWaitlist(id)) Get.snackbar('تم إرسال طلب الحجز', 'راجعي حجوزاتك للتأكد من تأكيد الموعد.'); }, child: const Text('حجز الوقت المعروض'))],
-        if (status == 'waiting' && id != null) Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: () => _leave(id), icon: const Icon(Icons.close_rounded), label: const Text('إلغاء طلب الانتظار'))),
-      ]));
+        final status = '${item.raw['status'] ?? ''}'; final id = item.raw['id']; final offer = item.raw['offer'] is Map ? Map<String, dynamic>.from(item.raw['offer']) : <String, dynamic>{};
+        return Container(margin: const EdgeInsets.only(bottom: 9), padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: _waitLine)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('${item.raw['service_name'] ?? item.name}', style: const TextStyle(fontWeight: FontWeight.w800)), const SizedBox(height: 4), Text('الحالة: ${item.raw['status_label'] ?? status}', style: const TextStyle(color: AppColors.muted)),
+          if (id != null) Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: () => _showDetails(id), child: const Text('تفاصيل الطلب'))),
+          if (status == 'offered') ...[const SizedBox(height: 5), Text('الوقت المعروض: ${offer['time'] ?? 'تحققي من التفاصيل'}', style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)), if (offer['seconds_left'] != null) Padding(padding: const EdgeInsets.only(top: 5), child: _CountdownSeconds(seconds: int.tryParse('${offer['seconds_left']}') ?? 0)), const SizedBox(height: 8), FilledButton(
+            onPressed: id == null ? null : () async {
+              final ok = await c.claimWaitlist(id);
+              if (!ok || !mounted) return;
+              final claimed = c.lastClaimedBooking.value;
+              final bookingId = claimed?['id'] ?? claimed?['booking_id'];
+              if (bookingId != null) {
+                Get.to(
+                      () => BookingDetailsScreen(bookingId: bookingId),
+                  transition: Transition.rightToLeft,
+                );
+              } else {
+                Get.snackbar(
+                  'تم إرسال الطلب',
+                  'تم قبول طلب حجز الوقت المعروض. افتحي حجوزاتك للتأكد من حالة الحجز.',
+                );
+              }
+            },
+            child: const Text('حجز الوقت المعروض'),
+          )],
+          if (status == 'waiting' && id != null) Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: () => _leave(id), icon: const Icon(Icons.close_rounded), label: const Text('إلغاء طلب الانتظار'))),
+        ]));
       }).toList());
     }),
   ]));

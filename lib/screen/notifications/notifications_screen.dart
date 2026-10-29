@@ -273,11 +273,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
+
           backgroundColor: AppColors.background,
           foregroundColor: AppColors.ink,
           elevation: 0,
           centerTitle: true,
-          leading: const BackButton(),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios),
+            onPressed: () => Navigator.pop(context),
+          ),
           title: const Text(
             'الإشعارات',
             style: TextStyle(fontWeight: FontWeight.w900),

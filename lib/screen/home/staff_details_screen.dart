@@ -289,6 +289,10 @@ class _StaffDetailsScreenState extends State<StaffDetailsScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios),
+          onPressed: () => Navigator.pop(context),
+        ),
         title: const Text('الملف المهني'),
         actions: [
           IconButton(

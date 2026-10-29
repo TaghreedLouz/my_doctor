@@ -38,23 +38,30 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
 
   Map<String, dynamic> _unwrapMap(dynamic value) {
     var current = value;
+
     for (var i = 0; i < 5; i++) {
       if (current is! Map) break;
+
       final map = Map<String, dynamic>.from(current);
       final nested = map['data'];
-      final wrapperKeys = map.keys.every((key) => const {
-        'data',
-        'meta',
-        'message',
-        'success',
-        'status',
-      }.contains('$key'));
+
+      final wrapperKeys = map.keys.every(
+            (key) => const {
+          'data',
+          'meta',
+          'message',
+          'success',
+          'status',
+        }.contains('$key'),
+      );
+
       if (nested is Map && wrapperKeys) {
         current = nested;
       } else {
         break;
       }
     }
+
     return current is Map
         ? Map<String, dynamic>.from(current)
         : <String, dynamic>{};
@@ -62,12 +69,14 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
 
   List<Map<String, dynamic>> _unwrapList(dynamic value) {
     var current = value;
+
     for (var i = 0; i < 5; i++) {
       if (current is List) break;
       if (current is! Map) return <Map<String, dynamic>>[];
 
       final map = Map<String, dynamic>.from(current);
       dynamic next;
+
       for (final key in const [
         'data',
         'items',
@@ -82,11 +91,14 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
           break;
         }
       }
+
       if (next == null) return <Map<String, dynamic>>[];
+
       current = next;
     }
 
     if (current is! List) return <Map<String, dynamic>>[];
+
     return current
         .whereType<Map>()
         .map((entry) => Map<String, dynamic>.from(entry))
@@ -95,7 +107,10 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
 
   Future<Map<String, dynamic>?> _safeGet(String url) async {
     try {
-      return await ApiClient.instance.get(url, authenticated: false);
+      return await ApiClient.instance.get(
+        url,
+        authenticated: false,
+      );
     } catch (_) {
       return null;
     }
@@ -119,7 +134,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
       });
     }
 
-    // Load details and reviews concurrently so the page feels faster.
+    // تحميل تفاصيل الخدمة والتقييمات بالتوازي.
     final results = await Future.wait<Map<String, dynamic>?>([
       _safeGet(ApiSettings.serviceDetails(widget.item.id!)),
       _safeGet(ApiSettings.serviceReviews(widget.item.id!)),
@@ -130,8 +145,10 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
 
     if (detailsResponse != null) {
       final payload = _unwrapMap(detailsResponse['data']);
+
       if (payload.isNotEmpty) {
         final nestedService = payload['service'];
+
         final serviceMap = nestedService is Map
             ? Map<String, dynamic>.from(nestedService)
             : <String, dynamic>{};
@@ -149,19 +166,27 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
         };
 
         final updatedItem = ApiItem.fromJson(merged);
+
         final relatedRaw = payload['related'] ??
             serviceMap['related'] ??
             merged['related'];
-        final staffRaw = payload['staff'] ?? serviceMap['staff'] ?? merged['staff'];
+
+        final staffRaw =
+            payload['staff'] ?? serviceMap['staff'] ?? merged['staff'];
 
         if (mounted) {
           setState(() {
             item = updatedItem;
+
             relatedServices = _unwrapList(relatedRaw)
                 .map(ApiItem.fromJson)
-                .where((service) =>
-            service.id != null && '${service.id}' != '${updatedItem.id}')
+                .where(
+                  (service) =>
+              service.id != null &&
+                  '${service.id}' != '${updatedItem.id}',
+            )
                 .toList();
+
             serviceStaff = _unwrapList(staffRaw)
                 .map(ApiItem.fromJson)
                 .where((staff) => staff.id != null)
@@ -171,7 +196,8 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
       }
     } else if (mounted) {
       setState(() {
-        error = 'تعذّر تحميل تفاصيل الخدمة من الخادم. يمكنكِ متابعة المعلومات المتاحة وإعادة المحاولة.';
+        error =
+        'تعذّر تحميل تفاصيل الخدمة من الخادم. يمكنكِ متابعة المعلومات المتاحة وإعادة المحاولة.';
       });
     }
 
@@ -179,38 +205,55 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
       final rawReviews = reviewsResponse['data'];
       final parsedReviews = _unwrapList(rawReviews);
       final meta = reviewsResponse['meta'];
+
       if (mounted) {
         setState(() {
           reviews = parsedReviews;
-          reviewMeta = meta is Map ? Map<String, dynamic>.from(meta) : {};
+          reviewMeta = meta is Map
+              ? Map<String, dynamic>.from(meta)
+              : {};
         });
       }
     }
 
-    // If the details endpoint does not return related services, use items
-    // already loaded by the Home API rather than making another request.
-    if (relatedServices.isEmpty && Get.isRegistered<HomeGetxController>()) {
+    // استخدام الخدمات الموجودة مسبقًا إذا لم يرجع الخادم خدمات مرتبطة.
+    if (relatedServices.isEmpty &&
+        Get.isRegistered<HomeGetxController>()) {
       final home = Get.find<HomeGetxController>();
       final candidates = [...home.popular, ...home.featured];
+
       final seen = <String>{'${item.id}'};
       final fallback = <ApiItem>[];
+
       for (final candidate in candidates) {
-        if (candidate.id == null || !seen.add('${candidate.id}')) continue;
+        if (candidate.id == null ||
+            !seen.add('${candidate.id}')) {
+          continue;
+        }
+
         fallback.add(candidate);
+
         if (fallback.length == 4) break;
       }
-      if (mounted) setState(() => relatedServices = fallback);
+
+      if (mounted) {
+        setState(() => relatedServices = fallback);
+      }
     }
 
-    if (mounted) setState(() => loading = false);
+    if (mounted) {
+      setState(() => loading = false);
+    }
   }
 
   String _text(dynamic value) {
     if (value == null) return '';
+
     if (value is String || value is num) {
       final result = value.toString().trim();
       return result.toLowerCase() == 'null' ? '' : result;
     }
+
     if (value is Map) {
       for (final key in const [
         'label',
@@ -222,75 +265,119 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
         'description',
       ]) {
         final result = _text(value[key]);
+
         if (result.isNotEmpty) return result;
       }
+
       return '';
     }
+
     if (value is List) {
-      return value.map(_text).where((part) => part.isNotEmpty).join('، ');
+      return value
+          .map(_text)
+          .where((part) => part.isNotEmpty)
+          .join('، ');
     }
+
     return '';
   }
 
   String get _duration {
     final raw = item.raw;
-    for (final key in const ['duration_label', 'formatted_duration']) {
+
+    for (final key in const [
+      'duration_label',
+      'formatted_duration',
+    ]) {
       final explicit = _text(raw[key]);
+
       if (explicit.isNotEmpty) return explicit;
     }
 
-    final duration = raw['duration'] ?? raw['duration_minutes'] ?? raw['minutes'];
+    final duration =
+        raw['duration'] ?? raw['duration_minutes'] ?? raw['minutes'];
+
     if (duration is Map) {
-      final label = _text(duration['label'] ?? duration['formatted'] ?? duration['duration_label']);
+      final label = _text(
+        duration['label'] ??
+            duration['formatted'] ??
+            duration['duration_label'],
+      );
+
       if (label.isNotEmpty) return label;
-      final minutes = duration['minutes'] ?? duration['value'] ?? duration['duration'];
+
+      final minutes =
+          duration['minutes'] ?? duration['value'] ?? duration['duration'];
+
       return _formatMinutes(minutes);
     }
 
     if (raw['duration_hours'] != null) {
       final hours = _text(raw['duration_hours']);
+
       if (hours.isNotEmpty) return '$hours ساعة';
     }
+
     final rawDurationText = _text(duration);
-    if (rawDurationText.isNotEmpty && num.tryParse(rawDurationText) == null) {
+
+    if (rawDurationText.isNotEmpty &&
+        num.tryParse(rawDurationText) == null) {
       return rawDurationText;
     }
+
     return _formatMinutes(duration);
   }
 
   String _formatMinutes(dynamic value) {
     final minutes = value is num ? value : num.tryParse('$value');
+
     if (minutes == null || minutes <= 0) return '';
+
     if (minutes >= 60 && minutes % 60 == 0) {
       final hours = (minutes / 60).toInt();
+
       return '$hours ${hours == 1 ? 'ساعة' : 'ساعات'}';
     }
+
     return '${minutes == minutes.roundToDouble() ? minutes.toInt() : minutes} دقيقة';
   }
 
   double? _ratingValue() {
     final raw = item.raw;
+
     dynamic value = raw['rating'] ??
         raw['average_rating'] ??
         raw['rating_average'] ??
         raw['reviews_avg'] ??
         raw['average'];
+
     if (value is Map) {
-      value = value['average'] ?? value['avg'] ?? value['value'] ?? value['score'];
+      value =
+          value['average'] ?? value['avg'] ?? value['value'] ?? value['score'];
     }
+
     value ??= reviewMeta['average'] ?? reviewMeta['avg'];
+
     if (value == null) return null;
+
     return double.tryParse('$value');
   }
 
   String _ratingCount() {
     final raw = item.raw;
+
     final count = raw['reviews_count'] ??
         raw['review_count'] ??
         raw['ratings_count'] ??
         reviewMeta['total'] ??
         reviewMeta['count'];
-    if (count == null || '$count'.trim().isEmpty || '$count' == 'null') return '';
+
+    if (count == null ||
+        '$count'.trim().isEmpty ||
+        '$count' == 'null') {
+      return '';
+    }
+
     return '$count';
   }
 
@@ -298,8 +385,12 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
 
   String get _description {
     final details = item.description.trim();
+
     if (details.isNotEmpty) return details;
-    return _text(item.raw['details'] ?? item.raw['long_description']);
+
+    return _text(
+      item.raw['details'] ?? item.raw['long_description'],
+    );
   }
 
   List<_ServiceFact> get _facts {
@@ -307,25 +398,49 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
     final facts = <_ServiceFact>[];
 
     if (_duration.isNotEmpty) {
-      facts.add(_ServiceFact(Icons.schedule_rounded, 'المدة', _duration));
+      facts.add(
+        _ServiceFact(
+          Icons.schedule_rounded,
+          'المدة',
+          _duration,
+        ),
+      );
     }
 
-    final suitableFor = _text(raw['suitable_for'] ??
-        raw['suitable_for_label'] ??
-        raw['ideal_for'] ??
-        raw['audience'] ??
-        raw['target_audience']);
+    final suitableFor = _text(
+      raw['suitable_for'] ??
+          raw['suitable_for_label'] ??
+          raw['ideal_for'] ??
+          raw['audience'] ??
+          raw['target_audience'],
+    );
+
     if (suitableFor.isNotEmpty) {
-      facts.add(_ServiceFact(Icons.verified_user_outlined, 'مناسبة لـ', suitableFor));
+      facts.add(
+        _ServiceFact(
+          Icons.verified_user_outlined,
+          'مناسبة لـ',
+          suitableFor,
+        ),
+      );
     }
 
-    final includes = _text(raw['includes'] ??
-        raw['what_included'] ??
-        raw['service_includes'] ??
-        raw['benefits'] ??
-        raw['features']);
+    final includes = _text(
+      raw['includes'] ??
+          raw['what_included'] ??
+          raw['service_includes'] ??
+          raw['benefits'] ??
+          raw['features'],
+    );
+
     if (includes.isNotEmpty) {
-      facts.add(_ServiceFact(Icons.check_circle_outline_rounded, 'يشمل', includes));
+      facts.add(
+        _ServiceFact(
+          Icons.check_circle_outline_rounded,
+          'يشمل',
+          includes,
+        ),
+      );
     }
 
     return facts;
@@ -333,9 +448,13 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
 
   void _openBooking() {
     if (item.id == null) {
-      Get.snackbar('تعذّر الحجز', 'معرّف الخدمة غير متوفر من الخادم.');
+      Get.snackbar(
+        'تعذّر الحجز',
+        'معرّف الخدمة غير متوفر من الخادم.',
+      );
       return;
     }
+
     Get.to(
           () => BookingScreen(service: item),
       transition: Transition.rightToLeft,
@@ -355,6 +474,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
       debugPrint(
         '[ServiceDetails] Related service has no ID: ${service.raw}',
       );
+
       return;
     }
 
@@ -366,6 +486,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
       preventDuplicates: false,
     );
   }
+
   void _openStaff(ApiItem staff) {
     Get.to(
           () => StaffDetailsScreen(staff: staff),
@@ -384,21 +505,42 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
         backgroundColor: AppColors.background,
         body: CustomScrollView(
           slivers: [
-            SliverToBoxAdapter(child: _HeroImage(item: item)),
+            // الصورة والكارد داخل Stack واحد.
+            // هذا يجعل الكارد فوق الصورة فعلًا، وليس خلفها.
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 292,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: _HeroImage(item: item),
+                    ),
+                    Positioned(
+                      top: 160,
+                      left: 14,
+                      right: 14,
+                      child: _ServiceIntroCard(
+                        item: item,
+                        duration: _duration,
+                        rating: rating,
+                        ratingCount: count,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // يبدأ محتوى الصفحة بعد انتهاء مساحة الكارد،
+            // حتى لا يغطي الكارد قسم "عن الخدمة".
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
-                  Transform.translate(
-                    offset: const Offset(0, -16),
-                    child: _ServiceIntroCard(
-                      item: item,
-                      duration: _duration,
-                      rating: rating,
-                      ratingCount: count,
-                    ),
-                  ),
-
                   if (loading) ...[
                     const SizedBox(height: 0),
                     const LinearProgressIndicator(
@@ -410,12 +552,15 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
 
                   if (error.isNotEmpty) ...[
                     const SizedBox(height: 0),
-                    ErrorState(message: error, onRetry: load),
+                    ErrorState(
+                      message: error,
+                      onRetry: load,
+                    ),
                   ],
 
                   if (_description.isNotEmpty) ...[
                     const SizedBox(height: 2),
-                    _SectionHeading(title: 'عن الخدمة'),
+                    const _SectionHeading(title: 'عن الخدمة'),
                     const SizedBox(height: 6),
                     Text(
                       _description,
@@ -430,7 +575,9 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
 
                   if (_facts.isNotEmpty) ...[
                     const SizedBox(height: 10),
-                    ..._facts.map((fact) => _FactRow(fact: fact)),
+                    ..._facts.map(
+                          (fact) => _FactRow(fact: fact),
+                    ),
                   ],
 
                   if (serviceStaff.isNotEmpty) ...[
@@ -453,18 +600,27 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
                   const SizedBox(height: 16),
                   _SectionHeading(
                     title: 'تقييمات وآراء المراجعين',
-                    trailing: rating == null ? null : '${rating.toStringAsFixed(1)} ★',
+                    trailing: rating == null
+                        ? null
+                        : '${rating.toStringAsFixed(1)} ★',
                   ),
                   const SizedBox(height: 8),
+
                   if (reviews.isEmpty && !loading)
                     const Text(
                       'لا توجد تقييمات لهذه الخدمة حتى الآن.',
-                      style: TextStyle(color: AppColors.muted, fontSize: 12),
+                      style: TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12,
+                      ),
                     )
                   else
-                    ...reviews.take(3).map((review) => _ReviewTile(review: review)),
+                    ...reviews.take(3).map(
+                          (review) => _ReviewTile(review: review),
+                    ),
+
                   Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: Alignment.topRight,
                     child: TextButton.icon(
                       onPressed: item.id == null
                           ? null
@@ -476,19 +632,25 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
                         ),
                         transition: Transition.rightToLeft,
                       ),
-                      icon: const Icon(Icons.arrow_back_rounded, size: 17),
-                      label: const Text('عرض جميع تقييمات الخدمة'),
+
+                      label: const Text(
+                        'عرض جميع تقييمات الخدمة',
+                      ),
+
                     ),
                   ),
+
                   Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: Alignment.topRight,
                     child: TextButton.icon(
                       onPressed: () => Get.to(
                             () => const PlaceReviewsScreen(),
                         transition: Transition.rightToLeft,
                       ),
-                      icon: const Icon(Icons.rate_review_outlined, size: 17),
-                      label: const Text('عرض تقييمات المنشأة'),
+
+                      label: const Text(
+                        'عرض تقييمات المنشأة',
+                      ),
                     ),
                   ),
 
@@ -499,7 +661,9 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
                     LayoutBuilder(
                       builder: (context, constraints) {
                         const gap = 10.0;
-                        final width = (constraints.maxWidth - gap) / 2;
+                        final width =
+                            (constraints.maxWidth - gap) / 2;
+
                         return Wrap(
                           spacing: gap,
                           runSpacing: gap,
@@ -549,12 +713,15 @@ class _HeroImage extends StatelessWidget {
           if (item.image.trim().isNotEmpty)
             Image.network(
               item.image,
-              webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
+              webHtmlElementStrategy:
+              WebHtmlElementStrategy.prefer,
               fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => const _ServicePhotoFallback(),
+              errorBuilder: (_, __, ___) =>
+              const _ServicePhotoFallback(),
             )
           else
             const _ServicePhotoFallback(),
+
           Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
@@ -571,14 +738,16 @@ class _HeroImage extends StatelessWidget {
               ),
             ),
           ),
+
           Positioned(
             top: MediaQuery.paddingOf(context).top + 8,
             right: 14,
             child: _CircleAction(
-              icon: Icons.arrow_forward_rounded,
+              icon: Icons.arrow_back_ios_new,
               onTap: () => Navigator.of(context).maybePop(),
             ),
           ),
+
           Positioned(
             top: MediaQuery.paddingOf(context).top + 8,
             left: 14,
@@ -608,7 +777,10 @@ class _ServicePhotoFallback extends StatelessWidget {
 }
 
 class _CircleAction extends StatelessWidget {
-  const _CircleAction({required this.icon, required this.onTap});
+  const _CircleAction({
+    required this.icon,
+    required this.onTap,
+  });
 
   final IconData icon;
   final VoidCallback onTap;
@@ -624,7 +796,11 @@ class _CircleAction extends StatelessWidget {
         child: SizedBox(
           width: 42,
           height: 42,
-          child: Icon(icon, color: AppColors.ink, size: 22),
+          child: Icon(
+            icon,
+            color: AppColors.ink,
+            size: 22,
+          ),
         ),
       ),
     );
@@ -677,10 +853,12 @@ class _ServiceIntroCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.line.withValues(alpha: .8)),
+        border: Border.all(
+          color: AppColors.line.withValues(alpha: .8),
+        ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.ink.withValues(alpha: .06),
+            color: AppColors.ink.withValues(alpha: .08),
             blurRadius: 20,
             offset: const Offset(0, 6),
           ),
@@ -691,7 +869,7 @@ class _ServiceIntroCard extends StatelessWidget {
         children: [
           Text(
             item.name,
-            textAlign: TextAlign.end,
+            textAlign: TextAlign.center,
             style: const TextStyle(
               color: AppColors.ink,
               fontSize: 20,
@@ -699,33 +877,43 @@ class _ServiceIntroCard extends StatelessWidget {
               fontWeight: FontWeight.w900,
             ),
           ),
-          if (item.subtitle.trim().isNotEmpty && item.subtitle.trim() != duration)
+
+          if (item.subtitle.trim().isNotEmpty &&
+              item.subtitle.trim() != duration)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
                 item.subtitle,
                 textAlign: TextAlign.end,
-                style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                style: const TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 12,
+                ),
               ),
             ),
+
           const SizedBox(height: 8),
+
           Wrap(
-            alignment: WrapAlignment.end,
+            alignment: WrapAlignment.center,
             spacing: 7,
             runSpacing: 7,
             children: [
               if (rating != null && rating! > 0)
                 _InfoBadge(
                   icon: Icons.star_rounded,
-                  text: '${rating!.toStringAsFixed(1)}${ratingCount.isNotEmpty ? ' ($ratingCount)' : ''}',
+                  text:
+                  '${rating!.toStringAsFixed(1)}${ratingCount.isNotEmpty ? ' ($ratingCount)' : ''}',
                   color: AppColors.gold,
                 ),
+
               if (duration.isNotEmpty)
                 _InfoBadge(
                   icon: Icons.schedule_rounded,
                   text: duration,
                   color: AppColors.action,
                 ),
+
               if (item.price.trim().isNotEmpty)
                 _InfoBadge(
                   icon: Icons.payments_outlined,
@@ -754,7 +942,10 @@ class _InfoBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: 7,
+      ),
       decoration: BoxDecoration(
         color: color.withValues(alpha: .09),
         borderRadius: BorderRadius.circular(20),
@@ -798,7 +989,11 @@ class _FactRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(fact.icon, color: AppColors.action, size: 17),
+          Icon(
+            fact.icon,
+            color: AppColors.action,
+            size: 17,
+          ),
           const SizedBox(width: 8),
           Text(
             '${fact.title}: ',
@@ -825,7 +1020,10 @@ class _FactRow extends StatelessWidget {
 }
 
 class _SectionHeading extends StatelessWidget {
-  const _SectionHeading({required this.title, this.trailing});
+  const _SectionHeading({
+    required this.title,
+    this.trailing,
+  });
 
   final String title;
   final String? trailing;
@@ -868,7 +1066,10 @@ class _SectionHeading extends StatelessWidget {
 }
 
 class _StaffChip extends StatelessWidget {
-  const _StaffChip({required this.staff, required this.onTap});
+  const _StaffChip({
+    required this.staff,
+    required this.onTap,
+  });
 
   final ApiItem staff;
   final VoidCallback onTap;
@@ -882,8 +1083,14 @@ class _StaffChip extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(17),
         child: Container(
-          constraints: const BoxConstraints(minWidth: 120, maxWidth: 168),
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+          constraints: const BoxConstraints(
+            minWidth: 120,
+            maxWidth: 168,
+          ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 9,
+            vertical: 7,
+          ),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(17),
             border: Border.all(color: AppColors.line),
@@ -899,7 +1106,8 @@ class _StaffChip extends StatelessWidget {
                       ? Image.network(
                     staff.image,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const _StaffFallback(),
+                    errorBuilder: (_, __, ___) =>
+                    const _StaffFallback(),
                   )
                       : const _StaffFallback(),
                 ),
@@ -951,7 +1159,10 @@ class _StaffFallback extends StatelessWidget {
     return Container(
       color: AppColors.peach,
       alignment: Alignment.center,
-      child: const Icon(Icons.person_rounded, color: AppColors.action),
+      child: const Icon(
+        Icons.person_rounded,
+        color: AppColors.action,
+      ),
     );
   }
 }
@@ -964,20 +1175,52 @@ class _ReviewTile extends StatelessWidget {
   String _reviewText(List<String> keys) {
     for (final key in keys) {
       final value = review[key];
-      if (value != null && '$value'.trim().isNotEmpty && '$value' != 'null') {
+
+      if (value != null &&
+          '$value'.trim().isNotEmpty &&
+          '$value' != 'null') {
         return '$value'.trim();
       }
     }
+
     return '';
   }
 
   @override
   Widget build(BuildContext context) {
-    final name = _reviewText(['customer_name', 'name', 'user_name', 'author']);
-    final comment = _reviewText(['comment', 'review', 'body', 'content', 'message']);
-    final reply = _reviewText(['reply', 'owner_reply', 'response']);
-    final rating = _reviewText(['rating', 'stars', 'score']);
-    final date = _reviewText(['created_at_label', 'date_label', 'created_at', 'date']);
+    final name = _reviewText([
+      'customer_name',
+      'name',
+      'user_name',
+      'author',
+    ]);
+
+    final comment = _reviewText([
+      'comment',
+      'review',
+      'body',
+      'content',
+      'message',
+    ]);
+
+    final reply = _reviewText([
+      'reply',
+      'owner_reply',
+      'response',
+    ]);
+
+    final rating = _reviewText([
+      'rating',
+      'stars',
+      'score',
+    ]);
+
+    final date = _reviewText([
+      'created_at_label',
+      'date_label',
+      'created_at',
+      'date',
+    ]);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 9),
@@ -999,7 +1242,10 @@ class _ReviewTile extends StatelessWidget {
                   color: AppColors.peach,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.person_outline_rounded, color: AppColors.action),
+                child: const Icon(
+                  Icons.person_outline_rounded,
+                  color: AppColors.action,
+                ),
               ),
               const SizedBox(width: 9),
               Expanded(
@@ -1021,7 +1267,10 @@ class _ReviewTile extends StatelessWidget {
                         date,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: AppColors.muted, fontSize: 10),
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 10,
+                        ),
                       ),
                   ],
                 ),
@@ -1030,7 +1279,11 @@ class _ReviewTile extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.star_rounded, color: AppColors.gold, size: 16),
+                    const Icon(
+                      Icons.star_rounded,
+                      color: AppColors.gold,
+                      size: 16,
+                    ),
                     const SizedBox(width: 3),
                     Text(
                       rating,
@@ -1044,6 +1297,7 @@ class _ReviewTile extends StatelessWidget {
                 ),
             ],
           ),
+
           if (comment.isNotEmpty) ...[
             const SizedBox(height: 9),
             Text(
@@ -1055,6 +1309,7 @@ class _ReviewTile extends StatelessWidget {
               ),
             ),
           ],
+
           if (reply.isNotEmpty) ...[
             const SizedBox(height: 9),
             Container(
@@ -1081,7 +1336,10 @@ class _ReviewTile extends StatelessWidget {
 }
 
 class _RelatedServiceCard extends StatelessWidget {
-  const _RelatedServiceCard({required this.item, required this.onTap});
+  const _RelatedServiceCard({
+    required this.item,
+    required this.onTap,
+  });
 
   final ApiItem item;
   final VoidCallback onTap;
@@ -1115,16 +1373,21 @@ class _RelatedServiceCard extends StatelessWidget {
                       Image.network(
                         item.image,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const _ServicePhotoFallback(),
+                        errorBuilder: (_, __, ___) =>
+                        const _ServicePhotoFallback(),
                       )
                     else
                       const _ServicePhotoFallback(),
+
                     if (rating != null)
                       Positioned(
                         top: 7,
                         right: 7,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(12),
@@ -1141,7 +1404,11 @@ class _RelatedServiceCard extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: 2),
-                              const Icon(Icons.star_rounded, color: AppColors.gold, size: 12),
+                              const Icon(
+                                Icons.star_rounded,
+                                color: AppColors.gold,
+                                size: 12,
+                              ),
                             ],
                           ),
                         ),
@@ -1149,6 +1416,7 @@ class _RelatedServiceCard extends StatelessWidget {
                   ],
                 ),
               ),
+
               Padding(
                 padding: const EdgeInsets.all(10),
                 child: Column(
@@ -1165,29 +1433,41 @@ class _RelatedServiceCard extends StatelessWidget {
                         height: 1.4,
                       ),
                     ),
+
                     if (duration.isNotEmpty) ...[
                       const SizedBox(height: 5),
                       Row(
                         children: [
-                          const Icon(Icons.schedule_rounded, color: AppColors.muted, size: 12),
+                          const Icon(
+                            Icons.schedule_rounded,
+                            color: AppColors.muted,
+                            size: 12,
+                          ),
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
                               duration,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: AppColors.muted, fontSize: 10),
+                              style: const TextStyle(
+                                color: AppColors.muted,
+                                fontSize: 10,
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ],
+
                     const SizedBox(height: 8),
+
                     Row(
                       children: [
                         Expanded(
                           child: Text(
-                            item.price.isEmpty ? 'السعر حسب الخدمة' : item.price,
+                            item.price.isEmpty
+                                ? 'السعر حسب الخدمة'
+                                : item.price,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -1198,7 +1478,11 @@ class _RelatedServiceCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 4),
-                        const Icon(Icons.arrow_back_rounded, size: 17, color: AppColors.action),
+                        const Icon(
+                          Icons.arrow_forward_ios,
+                          size: 17,
+                          color: AppColors.action,
+                        ),
                       ],
                     ),
                   ],
@@ -1212,21 +1496,39 @@ class _RelatedServiceCard extends StatelessWidget {
   }
 
   String _readDuration(Map<String, dynamic> raw) {
-    for (final key in const ['duration_label', 'formatted_duration']) {
+    for (final key in const [
+      'duration_label',
+      'formatted_duration',
+    ]) {
       final value = raw[key];
-      if (value != null && '$value'.trim().isNotEmpty) return '$value';
+
+      if (value != null && '$value'.trim().isNotEmpty) {
+        return '$value';
+      }
     }
-    final value = raw['duration_minutes'] ?? raw['duration'] ?? raw['minutes'];
+
+    final value =
+        raw['duration_minutes'] ?? raw['duration'] ?? raw['minutes'];
+
     if (value is num && value > 0) {
-      if (value >= 60 && value % 60 == 0) return '${(value / 60).toInt()} ساعات';
+      if (value >= 60 && value % 60 == 0) {
+        return '${(value / 60).toInt()} ساعات';
+      }
+
       return '${value.toInt()} دقيقة';
     }
+
     return '';
   }
 
   double? _readRating(Map<String, dynamic> raw) {
-    dynamic value = raw['rating'] ?? raw['average_rating'] ?? raw['average'];
-    if (value is Map) value = value['average'] ?? value['value'] ?? value['score'];
+    dynamic value =
+        raw['rating'] ?? raw['average_rating'] ?? raw['average'];
+
+    if (value is Map) {
+      value = value['average'] ?? value['value'] ?? value['score'];
+    }
+
     return value == null ? null : double.tryParse('$value');
   }
 }
@@ -1242,73 +1544,108 @@ class _BookingBottomBar extends StatelessWidget {
   final VoidCallback onBook;
   final bool enabled;
 
+  String get _priceValue {
+    final value = price
+        .replaceAll('₪', '')
+        .replaceAll('شيكل', '')
+        .trim();
+
+    return value.isEmpty ? '—' : value;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: const Border(top: BorderSide(color: AppColors.line)),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.ink.withValues(alpha: .06),
-              blurRadius: 18,
-              offset: const Offset(0, -4),
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: const Border(
+              top: BorderSide(color: AppColors.line),
             ),
-          ],
-        ),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 92,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'السعر',
-                    style: TextStyle(color: AppColors.muted, fontSize: 10),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    price.isEmpty ? '—' : price,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.action,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ],
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.ink.withValues(alpha: .06),
+                blurRadius: 18,
+                offset: const Offset(0, -4),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: SizedBox(
-                height: 49,
-                child: FilledButton.icon(
-                  onPressed: enabled ? onBook : null,
-                  icon: const Icon(Icons.calendar_month_rounded, size: 18),
-                  label: const Text('احجزي الآن'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.action,
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: AppColors.line,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
+            ],
+          ),
+          child: Row(
+            textDirection: TextDirection.rtl,
+            children: [
+              SizedBox(
+                width: 100,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'السعر',
+                      textAlign: TextAlign.right,
+                      style: TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 11,
+                      ),
                     ),
-                    textStyle: const TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 13,
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      textDirection: TextDirection.ltr,
+                      children: [
+                        Text(
+                          _priceValue,
+                          style: const TextStyle(
+                            color: AppColors.action,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        const Text(
+                          '₪',
+                          style: TextStyle(
+                            color: AppColors.action,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: SizedBox(
+                  height: 49,
+                  child: FilledButton.icon(
+                    onPressed: enabled ? onBook : null,
+                    icon: const Icon(
+                      Icons.calendar_month_rounded,
+                      size: 18,
+                    ),
+                    label: const Text('احجزي الآن'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.action,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: AppColors.line,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      textStyle: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 13,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

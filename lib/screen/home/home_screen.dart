@@ -2885,7 +2885,7 @@ class _BestVisitTimeCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFFFCE8EF), Color(0xFFFFEAD8)],
+              colors: [Color(0xFFFFDBF7), Color(0xB3AFFFFE)],
             ),
             borderRadius: BorderRadius.circular(21),
           ),
@@ -2931,6 +2931,7 @@ class _BestVisitTimeCard extends StatelessWidget {
   }
 }
 
+
 class _BusyHoursScreen extends StatefulWidget {
   const _BusyHoursScreen();
 
@@ -2939,6 +2940,14 @@ class _BusyHoursScreen extends StatefulWidget {
 }
 
 class _BusyHoursScreenState extends State<_BusyHoursScreen> {
+  static const Color _background = Color(0xFFF7FFFC);
+  static const Color _green = Color(0xFF238778);
+  static const Color _mint = Color(0xFFB7FBED);
+  static const Color _ink = Color(0xFF243B3A);
+  static const Color _muted = Color(0xFF718583);
+  static const Color _border = Color(0xFFDCEFEA);
+  static const Color _pink = Color(0xFFFACBEF);
+
   late Future<Map<String, dynamic>> _future;
 
   @override
@@ -2952,305 +2961,946 @@ class _BusyHoursScreenState extends State<_BusyHoursScreen> {
       ApiSettings.busyHours,
       authenticated: false,
     );
+
     dynamic value = response['data'];
-    for (var i = 0; i < 4; i++) {
+
+    // التعامل مع أغلفة الاستجابة المتداخلة دون تغيير مصدر البيانات.
+    for (var i = 0; i < 5; i++) {
       if (value is Map && value['data'] is Map) {
         value = value['data'];
       } else {
         break;
       }
     }
-    return value is Map
-        ? Map<String, dynamic>.from(value)
-        : <String, dynamic>{};
+
+    if (value is Map) {
+      return Map<String, dynamic>.from(value);
+    }
+
+    return <String, dynamic>{};
+  }
+
+  Future<void> _refresh() async {
+    setState(() {
+      _future = _load();
+    });
+
+    try {
+      await _future;
+    } catch (_) {
+      // يعرض FutureBuilder حالة الخطأ للمستخدمة.
+    }
   }
 
   String _text(dynamic value, [String fallback = '']) {
     if (value == null) return fallback;
+
     if (value is Map) {
       return _text(
-        value['label'] ?? value['formatted'] ?? value['time'] ??
-            value['title'] ?? value['name'] ?? value['day'],
+        value['label'] ??
+            value['formatted'] ??
+            value['time'] ??
+            value['title'] ??
+            value['name'] ??
+            value['day'],
         fallback,
       );
     }
+
     final result = value.toString().trim();
-    if (result.isEmpty || result.toLowerCase() == 'null') return fallback;
+
+    if (result.isEmpty || result.toLowerCase() == 'null') {
+      return fallback;
+    }
+
     return result;
+  }
+
+  double _level(dynamic value) {
+    if (value is num) {
+      return (value / (value > 1 ? 100 : 1))
+          .clamp(0.0, 1.0)
+          .toDouble();
+    }
+
+    if (value is String) {
+      final parsed = double.tryParse(
+        value.replaceAll('%', '').trim(),
+      );
+
+      if (parsed != null) {
+        return (parsed / (parsed > 1 ? 100 : 1))
+            .clamp(0.0, 1.0)
+            .toDouble();
+      }
+    }
+
+    return 0.35;
+  }
+
+  Color _crowdColor(double level) {
+    if (level < 0.20) return const Color(0xFFBDE8C7);
+    if (level < 0.40) return const Color(0xFFD5E8C9);
+    if (level < 0.60) return const Color(0xFFF2D7A6);
+    if (level < 0.80) return const Color(0xFFEBA08A);
+    return const Color(0xFFEF7278);
+  }
+
+  String _crowdLabel(double level) {
+    if (level < 0.20) return 'هادئ جدًا';
+    if (level < 0.40) return 'هادئ';
+    if (level < 0.60) return 'متوسط';
+    if (level < 0.80) return 'مزدحم';
+    return 'مزدحم جدًا';
+  }
+
+  List<Map<String, dynamic>> _mapList(dynamic value) {
+    if (value is! List) return <Map<String, dynamic>>[];
+
+    return value
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
+  List<dynamic> _list(dynamic value) {
+    return value is List ? value : const <dynamic>[];
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7FFFC),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFF7FFFC),
-        foregroundColor: const Color(0xFF243B3A),
-        elevation: 0,
-        title: const Text(
-          'أفضل وقت للزيارة',
-          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
-        ),
-        leading: IconButton(
-          tooltip: 'رجوع',
-          onPressed: Get.back,
-          icon: const Icon(Icons.arrow_forward_ios_outlined),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'تحديث',
-            onPressed: () => setState(() => _future = _load()),
-            icon: const Icon(Icons.refresh_rounded),
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: _background,
+        appBar: AppBar(
+          backgroundColor: _background,
+          foregroundColor: _ink,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          centerTitle: true,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios),
+            onPressed: () => Navigator.pop(context),
           ),
-        ],
-      ),
-      body: FutureBuilder<Map<String, dynamic>>(
-        future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(color: Color(0xFF238778)),
-            );
-          }
-          if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.cloud_off_rounded,
-                        color: Color(0xFF238778), size: 42),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'تعذّر تحميل أوقات الزيارة',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w900,
-                        color: Color(0xFF243B3A),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'تحققي من الاتصال ثم حاولي مرة أخرى.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Color(0xFF718583)),
-                    ),
-                    const SizedBox(height: 14),
-                    FilledButton.icon(
-                      onPressed: () => setState(() => _future = _load()),
-                      icon: const Icon(Icons.refresh_rounded),
-                      label: const Text('إعادة المحاولة'),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
+          title: const Text(
+            'أفضل وقت للزيارة',
+            style: TextStyle(
+              color: _ink,
+              fontSize: 17,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          actions: [
+            IconButton(
+              tooltip: 'تحديث البيانات',
+              onPressed: _refresh,
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+            const SizedBox(width: 4),
+          ],
+        ),
+        body: FutureBuilder<Map<String, dynamic>>(
+          future: _future,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const _BusyHoursLoading();
+            }
 
-          final data = snapshot.data ?? <String, dynamic>{};
-          final now = data['now'];
-          final nowLabel = now is Map ? _text(now['label']) : _text(now);
-          final bestTimes = data['best_times'] is List
-              ? (data['best_times'] as List)
-              : const <dynamic>[];
-          final grid = data['grid'] is List
-              ? (data['grid'] as List)
-              : const <dynamic>[];
+            if (snapshot.hasError) {
+              return _BusyHoursError(onRetry: _refresh);
+            }
 
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-            children: [
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFDFFFF6), Color(0xFFF4FFFB)],
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
+            final data = snapshot.data ?? <String, dynamic>{};
+
+            final now = data['now'];
+            final nowLabel = now is Map
+                ? _text(
+              now['label'] ??
+                  now['description'] ??
+                  now['status'] ??
+                  now['message'],
+            )
+                : _text(now);
+
+            final bestTimes = _list(data['best_times']);
+            final grid = _mapList(data['grid']);
+
+            final firstDayHours = grid.isNotEmpty
+                ? _mapList(grid.first['hours'])
+                : <Map<String, dynamic>>[];
+
+            final hourLabels = firstDayHours.map((hour) {
+              return _text(
+                hour['label'] ?? hour['time'] ?? hour['hour'],
+                '—',
+              );
+            }).toList();
+
+            return RefreshIndicator(
+              color: _green,
+              backgroundColor: Colors.white,
+              onRefresh: _refresh,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                children: [
+                  _buildIntroCard(),
+                  const SizedBox(height: 18),
+
+                  _buildCurrentStatus(nowLabel),
+                  const SizedBox(height: 26),
+
+                  _buildSectionHeader(
+                    icon: Icons.spa_rounded,
+                    title: 'أهدأ الأوقات',
+                    subtitle: 'الأوقات المقترحة لتقليل الانتظار',
                   ),
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: const Color(0xFFDCEFEA)),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const Icon(Icons.insights_rounded,
-                          color: Color(0xFF238778), size: 28),
-                    ),
-                    const SizedBox(width: 13),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'حالة الازدحام الآن',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w900,
-                              color: Color(0xFF243B3A),
-                              fontSize: 15,
-                            ),
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            nowLabel.isEmpty
-                                ? 'لا تتوفر حالة مباشرة حاليًا'
-                                : nowLabel,
-                            style: const TextStyle(
-                              color: Color(0xFF718583),
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-              const _SectionTitle(
-                title: 'الأوقات المقترحة',
-                subtitle: 'أهدأ الأوقات حسب بيانات العيادة',
-              ),
-              const SizedBox(height: 12),
-              if (bestTimes.isEmpty)
-                const _EmptyPanel(
-                  icon: Icons.schedule_rounded,
-                  title: 'لا توجد أوقات مقترحة',
-                  message: 'لم يرسل الخادم أوقاتًا مقترحة للزيارة حاليًا.',
-                )
-              else
-                ...bestTimes.map((entry) {
-                  final label = _text(entry);
-                  final detail = entry is Map
-                      ? _text(entry['description'] ?? entry['hint'])
-                      : '';
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 10),
+                  const SizedBox(height: 13),
+
+                  if (bestTimes.isEmpty)
+                    const _BusyHoursEmptyCard(
+                      icon: Icons.schedule_rounded,
+                      title: 'لا توجد أوقات مقترحة',
+                      description:
+                      'ستظهر هنا الأوقات الأنسب عند توفر بيانات من الخادم.',
+                    )
+                  else
+                    _buildBestTimes(bestTimes),
+
+                  const SizedBox(height: 27),
+
+                  _buildSectionHeader(
+                    icon: Icons.grid_view_rounded,
+                    title: 'خريطة الازدحام الأسبوعية',
+                    subtitle: 'قارني مستوى الازدحام حسب اليوم والساعة',
+                  ),
+                  const SizedBox(height: 13),
+
+                  if (grid.isEmpty)
+                    const _BusyHoursEmptyCard(
+                      icon: Icons.calendar_view_week_rounded,
+                      title: 'لا توجد بيانات للخريطة',
+                      description:
+                      'لا تتوفر حاليًا معلومات كافية لعرض الازدحام الأسبوعي.',
+                    )
+                  else
+                    _buildHeatmap(grid, hourLabels),
+
+                  const SizedBox(height: 13),
+                  _buildLegend(),
+
+                  const SizedBox(height: 18),
+
+                  Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: const Color(0xFFEAF7F2),
                       borderRadius: BorderRadius.circular(17),
-                      border: Border.all(color: const Color(0xFFDCEFEA)),
+                      border: Border.all(color: _border),
                     ),
-                    child: Row(
+                    child: const Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.check_circle_rounded,
-                            color: Color(0xFF238778)),
-                        const SizedBox(width: 10),
+                        Icon(
+                          Icons.info_outline_rounded,
+                          color: _green,
+                          size: 20,
+                        ),
+                        SizedBox(width: 10),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                label.isEmpty ? 'وقت مقترح' : label,
-                                style: const TextStyle(
-                                  color: Color(0xFF243B3A),
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              if (detail.isNotEmpty) ...[
-                                const SizedBox(height: 4),
-                                Text(detail,
-                                    style: const TextStyle(
-                                        color: Color(0xFF718583),
-                                        fontSize: 11)),
-                              ],
-                            ],
+                          child: Text(
+                            'تعتمد هذه المؤشرات على البيانات التي يوفرها النظام، '
+                                'وقد يتغير الازدحام الفعلي خلال اليوم.',
+                            style: TextStyle(
+                              color: _ink,
+                              fontSize: 11,
+                              height: 1.7,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                  );
-                }),
-              if (grid.isNotEmpty) ...[
-                const SizedBox(height: 24),
-                const _SectionTitle(
-                  title: 'مؤشر الازدحام',
-                  subtitle: 'حسب الأيام والساعات التي أرسلها الخادم',
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildIntroCard() {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [
+            Color(0xFFE3F8F0),
+            Colors.white,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(23),
+        border: Border.all(color: _border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 53,
+            height: 53,
+            decoration: BoxDecoration(
+              color: _mint.withValues(alpha: 0.75),
+              borderRadius: BorderRadius.circular(17),
+            ),
+            child: const Icon(
+              Icons.insights_rounded,
+              color: _green,
+              size: 28,
+            ),
+          ),
+          const SizedBox(width: 13),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'خطّطي لزيارتك بسهولة',
+                  style: TextStyle(
+                    color: _ink,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 15,
+                  ),
                 ),
-                const SizedBox(height: 12),
-                ...grid.whereType<Map>().map((day) {
-                  final dayData = Map<String, dynamic>.from(day);
+                SizedBox(height: 6),
+                Text(
+                  'تعرّفي على الأوقات الأقل ازدحامًا '
+                      'واختاري الوقت الأنسب لكِ.',
+                  style: TextStyle(
+                    color: _muted,
+                    fontSize: 11,
+                    height: 1.7,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCurrentStatus(String nowLabel) {
+    final hasStatus = nowLabel.trim().isNotEmpty;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(21),
+        border: Border.all(color: _border),
+        boxShadow: [
+          BoxShadow(
+            color: _ink.withValues(alpha: 0.035),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 45,
+            height: 45,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFBE9F1),
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: const Icon(
+              Icons.access_time_filled_rounded,
+              color: Color(0xFFAA6584),
+              size: 23,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'حالة الازدحام الحالية',
+                  style: TextStyle(
+                    color: _muted,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  hasStatus ? nowLabel : 'لا تتوفر حالة مباشرة الآن',
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(
+                    color: _ink,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            width: 9,
+            height: 9,
+            decoration: BoxDecoration(
+              color: hasStatus ? _green : _muted.withValues(alpha: 0.5),
+              shape: BoxShape.circle,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    return Row(
+      children: [
+        Container(
+          width: 4,
+          height: 38,
+          decoration: BoxDecoration(
+            color: _green,
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Container(
+          width: 39,
+          height: 39,
+          decoration: BoxDecoration(
+            color: _mint.withValues(alpha: 0.48),
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Icon(icon, color: _green, size: 21),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  color: _ink,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  color: _muted,
+                  fontSize: 10,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBestTimes(List<dynamic> bestTimes) {
+    return Column(
+      children: bestTimes.asMap().entries.map((entry) {
+        final item = entry.value;
+        final label = _text(item);
+        final detail = item is Map
+            ? _text(item['description'] ?? item['hint'] ?? item['subtitle'])
+            : '';
+
+        final time = item is Map
+            ? _text(item['time'] ?? item['label'] ?? item['title'])
+            : label;
+
+        return Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: _border),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE6F7EF),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(
+                  Icons.schedule_rounded,
+                  color: _green,
+                  size: 21,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      time.isEmpty ? label : time,
+                      style: const TextStyle(
+                        color: _ink,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    if (detail.isNotEmpty && detail != time) ...[
+                      const SizedBox(height: 5),
+                      Text(
+                        detail,
+                        style: const TextStyle(
+                          color: _muted,
+                          fontSize: 10,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE4F5EB),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.check_circle_outline_rounded,
+                      size: 13,
+                      color: _green,
+                    ),
+                    SizedBox(width: 4),
+                    Text(
+                      'مقترح',
+                      style: TextStyle(
+                        color: _green,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildHeatmap(
+      List<Map<String, dynamic>> grid,
+      List<String> hourLabels,
+      ) {
+    final maxHours = grid.fold<int>(0, (maximum, day) {
+      return _mapList(day['hours']).length > maximum
+          ? _mapList(day['hours']).length
+          : maximum;
+    });
+
+    final labels = hourLabels.length >= maxHours
+        ? hourLabels.take(maxHours).toList()
+        : List.generate(
+      maxHours,
+          (index) => index < hourLabels.length
+          ? hourLabels[index]
+          : '—',
+    );
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 15, 12, 15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(21),
+        border: Border.all(color: _border),
+        boxShadow: [
+          BoxShadow(
+            color: _ink.withValues(alpha: 0.025),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.calendar_month_rounded,
+                color: _green,
+                size: 19,
+              ),
+              const SizedBox(width: 7),
+              const Expanded(
+                child: Text(
+                  'مستوى الازدحام حسب الساعة',
+                  style: TextStyle(
+                    color: _ink,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              Text(
+                '${grid.length} أيام',
+                style: const TextStyle(
+                  color: _muted,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 15),
+          const Divider(color: _border, height: 1),
+          const SizedBox(height: 12),
+
+          // التمرير الأفقي يحافظ على وضوح الخلايا في الشاشات الصغيرة.
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            reverse: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const SizedBox(width: 64),
+                    ...labels.map(
+                          (label) => SizedBox(
+                        width: 27,
+                        child: Center(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            style: const TextStyle(
+                              color: _muted,
+                              fontSize: 8,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 9),
+
+                ...grid.map((day) {
                   final dayName = _text(
-                    dayData['label'] ?? dayData['day_label'] ??
-                        dayData['day'] ?? dayData['name'],
+                    day['label'] ??
+                        day['day_label'] ??
+                        day['day'] ??
+                        day['name'],
                     'اليوم',
                   );
-                  final hours = dayData['hours'] is List
-                      ? (dayData['hours'] as List)
-                      : const <dynamic>[];
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: const Color(0xFFDCEFEA)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+
+                  final hours = _mapList(day['hours']);
+
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 7),
+                    child: Row(
                       children: [
-                        Text(dayName,
+                        SizedBox(
+                          width: 64,
+                          child: Text(
+                            dayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                                color: Color(0xFF243B3A),
-                                fontWeight: FontWeight.w900)),
-                        const SizedBox(height: 10),
-                        if (hours.isEmpty)
-                          const Text(
-                            'لا توجد تفاصيل للساعات',
-                            style: TextStyle(color: Color(0xFF718583)),
-                          )
-                        else
-                          Wrap(
-                            spacing: 7,
-                            runSpacing: 7,
-                            children: hours.whereType<Map>().map((hour) {
-                              final time = _text(
-                                hour['label'] ?? hour['time'] ?? hour['hour'],
-                                '—',
-                              );
-                              final level = double.tryParse(
-                                '${hour['level'] ?? ''}',
-                              ) ??
-                                  0.0;
-                              final color = level < .34
-                                  ? const Color(0xFFDDF5E9)
-                                  : level < .67
-                                  ? const Color(0xFFFFEFCF)
-                                  : const Color(0xFFFBE0E2);
-                              return Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 8),
-                                decoration: BoxDecoration(
-                                  color: color,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Text(
-                                  time,
-                                  style: const TextStyle(
-                                    color: Color(0xFF243B3A),
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              );
-                            }).toList(),
+                              color: _ink,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
+                        ),
+                        ...hours.map((hour) {
+                          final rawLevel = hour['level'] ??
+                              hour['crowd'] ??
+                              hour['value'] ??
+                              hour['busy_level'];
+
+                          final level = _level(rawLevel);
+                          final color = _crowdColor(level);
+
+                          return Tooltip(
+                            message:
+                            '$dayName - ${_text(hour['label'] ?? hour['time'] ?? hour['hour'], 'الوقت غير محدد')}\n${_crowdLabel(level)}',
+                            child: Container(
+                              width: 23,
+                              height: 25,
+                              margin: const EdgeInsets.symmetric(
+                                horizontal: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: color,
+                                borderRadius: BorderRadius.circular(7),
+                                border: Border.all(
+                                  color: color.withValues(alpha: 0.7),
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
                       ],
                     ),
                   );
                 }),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLegend() {
+    final items = [
+      (const Color(0xFFBDE8C7), 'هادئ جدًا'),
+      (const Color(0xFFD5E8C9), 'هادئ'),
+      (const Color(0xFFF2D7A6), 'متوسط'),
+      (const Color(0xFFEBA08A), 'مزدحم'),
+      (const Color(0xFFEF7278), 'مزدحم جدًا'),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: _border),
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.start,
+        spacing: 12,
+        runSpacing: 11,
+        children: items.map((item) {
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(
+                  color: item.$1,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                item.$2,
+                style: const TextStyle(
+                  color: _muted,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ],
           );
-        },
+        }).toList(),
+      ),
+    );
+  }
+}
+
+class _BusyHoursLoading extends StatelessWidget {
+  const _BusyHoursLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircularProgressIndicator(
+            color: Color(0xFF238778),
+            strokeWidth: 3,
+          ),
+          SizedBox(height: 16),
+          Text(
+            'جاري تحميل أوقات الزيارة...',
+            style: TextStyle(
+              color: Color(0xFF718583),
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BusyHoursError extends StatelessWidget {
+  const _BusyHoursError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(25),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(23),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all( color: Color(0xFFDCEFEA)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 65,
+                height: 65,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEAF7F2),
+                  borderRadius: BorderRadius.circular(21),
+                ),
+                child: const Icon(
+                  Icons.cloud_off_rounded,
+                  color: Color(0xFF238778),
+                  size: 31,
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'تعذّر تحميل أوقات الزيارة',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Color(0xFF243B3A),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'تحققي من الاتصال بالإنترنت ثم حاولي مرة أخرى.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Color(0xFF718583),
+                  fontSize: 12,
+                  height: 1.7,
+                ),
+              ),
+              const SizedBox(height: 18),
+              FilledButton.icon(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('إعادة المحاولة'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF238778),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 22,
+                    vertical: 13,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BusyHoursEmptyCard extends StatelessWidget {
+  const _BusyHoursEmptyCard({
+    required this.icon,
+    required this.title,
+    required this.description,
+  });
+
+  final IconData icon;
+  final String title;
+  final String description;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: 18,
+        vertical: 24,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all( color: Color(0xFFDCEFEA)),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: const Color(0xFFEAF7F2),
+              borderRadius: BorderRadius.circular(17),
+            ),
+            child: Icon(
+              icon,
+              color: const Color(0xFF238778),
+              size: 25,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Color(0xFF243B3A),
+              fontSize: 13,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            description,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Color(0xFF718583),
+              fontSize: 11,
+              height: 1.7,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -4176,7 +4826,7 @@ class _QueueSummaryState extends State<_QueueSummary> {
                           'تابعي دورك ووقت الانتظار المتوقع',
                           style: TextStyle(
                             color: Color(0xFF718583),
-                            fontSize: 10,
+                            fontSize: 12,
                           ),
                         ),
                       ],

@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -103,7 +102,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
     return null;
   }
 
-  // ---------- تنسيق الموعد ----------
+  // ---------- الموعد والمدة ----------
 
   String _appointmentText() {
     final appointment = _firstValue(<dynamic>[
@@ -123,13 +122,10 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
 
     final date = data['date'];
     final time = data['time'];
-
     if (date != null && time != null) {
-      final formatted =
-      _formatDateTime('${date.toString()} ${time.toString()}');
+      final formatted = _formatDateTime('${date.toString()} ${time.toString()}');
       if (formatted.isNotEmpty) return formatted;
     }
-
     if (date != null) {
       final formatted = _formatDateTime(date);
       if (formatted.isNotEmpty) return formatted;
@@ -139,13 +135,10 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
   }
 
   String _formatDateTime(dynamic value) {
-    if (value is DateTime) {
-      return _formatDateTimeObject(value, includeTime: true);
-    }
+    if (value is DateTime) return _formatDateTimeObject(value, includeTime: true);
 
     if (value is Map) {
       final map = Map<String, dynamic>.from(value);
-
       final direct = _firstValue(<dynamic>[
         map['starts_at'],
         map['start_at'],
@@ -154,23 +147,17 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
         map['datetime'],
         map['value'],
       ]);
-
       if (direct != null && direct != value) {
         return _formatDateTime(direct);
       }
 
       final date = map['date'];
       final time = map['time'];
-
       if (date != null && time != null) {
-        return _formatDateTime(
-          '${date.toString()} ${time.toString()}',
-        );
+        return _formatDateTime('${date.toString()} ${time.toString()}');
       }
-
       if (date != null) return _formatDateTime(date);
       if (time != null) return _formatDateTime(time);
-
       return '';
     }
 
@@ -178,20 +165,13 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
     if (raw.isEmpty) return '';
 
     final parsed = DateTime.tryParse(raw);
-
     if (parsed == null) {
-      // إذا كان الخادم يعيد نصًا جاهزًا وليس تاريخًا قابلًا للتحليل،
-      // نعرض النص دون محاولة تخمين قيمته.
+      // لا نطبع كائن JSON كما هو. إذا أرسل الخادم نصًا جاهزًا نعرضه.
       return raw;
     }
 
     final hasTime = RegExp(r'\d{1,2}:\d{2}').hasMatch(raw);
-
-    // عرض الوقت وفق المنطقة الزمنية المحلية للجهاز.
-    return _formatDateTimeObject(
-      parsed.toLocal(),
-      includeTime: hasTime,
-    );
+    return _formatDateTimeObject(parsed.toLocal(), includeTime: hasTime);
   }
 
   String _formatDateTimeObject(
@@ -207,11 +187,8 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
     final hour = dateTime.hour % 12 == 0 ? 12 : dateTime.hour % 12;
     final minute = dateTime.minute.toString().padLeft(2, '0');
     final period = dateTime.hour < 12 ? 'ص' : 'م';
-
     return '$dateLabel • $hour:$minute $period';
   }
-
-  // ---------- استخراج مدة الخدمة ----------
 
   String? _durationText() {
     final service = _map(data['service']);
@@ -254,14 +231,12 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
 
     if (value is Map) {
       final map = Map<String, dynamic>.from(value);
-
       final label = _firstValue(<dynamic>[
         map['duration_label'],
         map['formatted'],
         map['label'],
         map['text'],
       ]);
-
       if (label != null) {
         final formattedLabel = _formatDuration(label);
         if (formattedLabel != null) return formattedLabel;
@@ -273,7 +248,6 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
         map['duration'],
         map['value'],
       ]);
-
       return _formatDuration(minutes);
     }
 
@@ -283,10 +257,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
     }
 
     final text = value.toString().trim();
-
-    if (text.isEmpty || text == '—' || text == '-') {
-      return null;
-    }
+    if (text.isEmpty || text == '—' || text == '-') return null;
 
     final numeric = RegExp(
       r'^\s*(\d+(?:[.,]\d+)?)\s*(?:m|min|mins|minute|minutes|دقيقة|دقائق)?\s*$',
@@ -294,18 +265,11 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
     ).firstMatch(text);
 
     if (numeric != null) {
-      final parsed = double.tryParse(
-        numeric.group(1)!.replaceAll(',', '.'),
-      );
-
-      if (parsed == null || parsed <= 0 || !parsed.isFinite) {
-        return null;
-      }
-
+      final parsed = double.tryParse(numeric.group(1)!.replaceAll(',', '.'));
+      if (parsed == null || parsed <= 0 || !parsed.isFinite) return null;
       return _formatMinutes(parsed.round());
     }
 
-    // إذا كانت المدة نصًا واضحًا من الخادم نحافظ عليه.
     return text;
   }
 
@@ -314,25 +278,20 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
 
     final hours = minutes ~/ 60;
     final remainingMinutes = minutes % 60;
-
     if (remainingMinutes == 0) {
       return hours == 1 ? 'ساعة واحدة' : '$hours ساعات';
     }
 
     final hourLabel = hours == 1 ? 'ساعة واحدة' : '$hours ساعات';
-
     return '$hourLabel و$remainingMinutes دقيقة';
   }
 
-  // ---------- حالة الحجز ----------
+  // ---------- حالة الحجز والخط الزمني ----------
 
   dynamic get _currentStatusValue =>
       data['status'] ?? data['booking_status'] ?? data['status_label'];
 
-  String _statusLabel(
-      dynamic value, {
-        String fallback = 'قيد المعالجة',
-      }) {
+  String _statusLabel(dynamic value, {String fallback = 'قيد المعالجة'}) {
     if (value is Map) {
       value = value['label'] ??
           value['title'] ??
@@ -342,61 +301,35 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
     }
 
     final text = value?.toString().trim() ?? '';
-
     if (text.isEmpty) return fallback;
 
-    // إذا كانت تسمية الخادم عربية، نحافظ عليها.
-    if (RegExp(r'[\u0600-\u06FF]').hasMatch(text)) {
-      return text;
-    }
+    // إذا كانت التسمية عربية بالفعل فنحافظ على نص الخادم.
+    if (RegExp(r'[\u0600-\u06FF]').hasMatch(text)) return text;
 
-    final lower = text.toLowerCase()
-        .replaceAll('-', '_')
-        .replaceAll(' ', '_');
-
+    final lower = text.toLowerCase().replaceAll('-', '_').replaceAll(' ', '_');
     if (lower.contains('cancel')) return 'ملغي';
-    if (lower.contains('no_show') || lower.contains('noshow')) {
-      return 'لم يحضر';
-    }
+    if (lower.contains('no_show') || lower.contains('noshow')) return 'لم يحضر';
     if (lower.contains('expired')) return 'منتهي';
     if (lower.contains('complete') || lower == 'done') return 'مكتمل';
-
     if (lower.contains('in_progress') || lower.contains('serving')) {
       return 'جارٍ الآن';
     }
-
-    if (lower.contains('arrived') ||
-        lower.contains('checked_in')) {
+    if (lower.contains('arrived') || lower.contains('checked_in') || lower == 'arrived') {
       return 'وصل';
     }
-
-    if (lower.contains('confirm') || lower == 'booked') {
-      return 'مؤكد';
-    }
-
-    if (lower.contains('pending') || lower.contains('waiting')) {
-      return 'قيد الانتظار';
-    }
-
+    if (lower.contains('confirm') || lower == 'booked') return 'مؤكد';
+    if (lower.contains('pending') || lower.contains('waiting')) return 'قيد الانتظار';
     return fallback;
   }
 
-  // ترتيب المراحل المستخدم لتمييز الماضي والحاضر والمستقبل:
-  // 0 انتظار، 1 مؤكد، 2 وصل، 3 جارٍ الآن، 4 مكتمل.
   int _bookingStage(dynamic value) {
     if (value is Map) {
-      value = value['status'] ??
-          value['code'] ??
-          value['key'] ??
-          value['label'];
+      value = value['status'] ?? value['code'] ?? value['key'] ?? value['label'];
     }
-
     final raw = value?.toString().trim().toLowerCase() ?? '';
     if (raw.isEmpty) return -1;
 
-    final normalized = raw
-        .replaceAll('-', '_')
-        .replaceAll(' ', '_');
+    final normalized = raw.replaceAll('-', '_').replaceAll(' ', '_');
 
     if (normalized.contains('cancel') ||
         raw.contains('ملغي') ||
@@ -405,46 +338,37 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
         raw.contains('الغاء')) {
       return -1;
     }
-
-    if (normalized.contains('no_show') || raw.contains('لم يحضر')) {
-      return -1;
-    }
-
+    if (normalized.contains('no_show') || raw.contains('لم يحضر')) return -1;
     if (normalized.contains('complete') ||
         normalized == 'done' ||
         raw.contains('مكتمل') ||
         raw.contains('اكتمل')) {
       return 4;
     }
-
     if (normalized.contains('in_progress') ||
         normalized.contains('serving') ||
         raw.contains('جار') ||
         raw.contains('قيد التنفيذ')) {
       return 3;
     }
-
     if (normalized.contains('arrived') ||
         normalized.contains('checked_in') ||
         raw.contains('وصل') ||
         raw.contains('تم الوصول')) {
       return 2;
     }
-
     if (normalized.contains('confirm') ||
         normalized == 'booked' ||
         raw.contains('مؤكد') ||
         raw.contains('تأكيد')) {
       return 1;
     }
-
     if (normalized.contains('pending') ||
         normalized.contains('waiting') ||
         raw.contains('قيد الانتظار') ||
         raw.contains('بانتظار')) {
       return 0;
     }
-
     return -1;
   }
 
@@ -462,39 +386,25 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
       final stage = _bookingStage(value);
       if (stage >= 0) return stage;
     }
-
     return -1;
   }
 
-  bool? _boolField(
-      Map<String, dynamic> event,
-      List<String> keys,
-      ) {
+  bool? _boolField(Map<String, dynamic> event, List<String> keys) {
     for (final key in keys) {
       if (!event.containsKey(key)) continue;
-
       final value = event[key];
-
       if (value is bool) return value;
       if (value is num) return value != 0;
-
       if (value is String) {
         final normalized = value.trim().toLowerCase();
-
-        if (normalized == 'true' ||
-            normalized == '1' ||
-            normalized == 'yes') {
+        if (normalized == 'true' || normalized == '1' || normalized == 'yes') {
           return true;
         }
-
-        if (normalized == 'false' ||
-            normalized == '0' ||
-            normalized == 'no') {
+        if (normalized == 'false' || normalized == '0' || normalized == 'no') {
           return false;
         }
       }
     }
-
     return null;
   }
 
@@ -503,8 +413,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
     final currentStage = _bookingStage(_currentStatusValue);
     final eventStage = _timelineStage(event);
 
-    // حالة الحجز الحالية هي المرجع.
-    // لا نضع علامات إنجاز على المراحل التي لم يصل إليها الحجز.
+    // الحالة الحالية للحجز هي المرجع؛ لا نضع علامة إنجاز على مراحل مستقبلية.
     if (currentStage >= 0 && eventStage >= 0) {
       if (eventStage < currentStage) return 1;
       if (eventStage == currentStage) return 2;
@@ -515,18 +424,15 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
       event,
       <String>['is_current', 'current', 'is_active', 'active'],
     );
-
     if (isCurrent == true) return 2;
 
     final isCompleted = _boolField(
       event,
       <String>['completed', 'is_completed', 'done', 'is_done'],
     );
-
     if (isCompleted == true) return 1;
 
     final eventStatus = event['status'] ?? event['status_label'];
-
     if (eventStatus != null &&
         eventStatus.toString().trim().toLowerCase() ==
             _currentStatusValue?.toString().trim().toLowerCase()) {
@@ -544,9 +450,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
       event['status'],
       event['name'],
     ]);
-
     if (value == null) return 'تحديث حالة الحجز';
-
     return _statusLabel(value, fallback: value.toString());
   }
 
@@ -556,7 +460,6 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
       event['message'],
       event['details'],
     ]);
-
     final time = _firstValue(<dynamic>[
       event['occurred_at'],
       event['created_at'],
@@ -566,31 +469,25 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
     ]);
 
     String descriptionText = '';
-
     if (description != null) {
       final rawDescription = description.toString().trim();
       final parsedDescription = DateTime.tryParse(rawDescription);
-
       descriptionText = parsedDescription == null
           ? rawDescription
           : _formatDateTime(parsedDescription);
     }
 
     final timeText = time == null ? '' : _formatDateTime(time);
-
     if (descriptionText.isNotEmpty && timeText.isNotEmpty) {
       if (descriptionText == timeText) return descriptionText;
       return '$descriptionText\n$timeText';
     }
-
     if (descriptionText.isNotEmpty) return descriptionText;
-
     return timeText;
   }
 
   List<Widget> _timelineWidgets() {
     final rawTimeline = data['timeline'];
-
     if (rawTimeline is! List) return <Widget>[];
 
     final timeline = rawTimeline
@@ -600,7 +497,6 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
 
     return timeline.map((event) {
       final state = _timelineState(event);
-
       final IconData icon;
       final Color color;
 
@@ -616,7 +512,6 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
       }
 
       final subtitle = _timelineSubtitle(event);
-
       return ListTile(
         contentPadding: EdgeInsets.zero,
         leading: Icon(icon, color: color),
@@ -631,10 +526,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
             ? null
             : Text(
           subtitle,
-          style: const TextStyle(
-            color: AppColors.muted,
-            height: 1.4,
-          ),
+          style: const TextStyle(color: AppColors.muted, height: 1.4),
         ),
       );
     }).toList();
@@ -642,23 +534,15 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
 
   Color _statusColor() {
     final value = _currentStatusValue?.toString().toLowerCase() ?? '';
-
-    if (value.contains('cancel') ||
-        value.contains('ملغي') ||
-        value.contains('ملغى')) {
+    if (value.contains('cancel') || value.contains('ملغي') || value.contains('ملغى')) {
       return AppColors.danger;
     }
-
     if (value.contains('complete') || value.contains('مكتمل')) {
       return AppColors.success;
     }
-
-    if (value.contains('pending') ||
-        value.contains('waiting') ||
-        value.contains('انتظار')) {
+    if (value.contains('pending') || value.contains('waiting') || value.contains('انتظار')) {
       return AppColors.gold;
     }
-
     return AppColors.action;
   }
 
@@ -666,7 +550,6 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
 
   Future<void> _cancel() async {
     final reason = TextEditingController();
-
     final accepted = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -695,71 +578,28 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
         await c.cancelBooking(widget.bookingId, reason: reason.text)) {
       await load();
     }
-
     reason.dispose();
   }
 
   Future<void> _review() async {
-    var rating = 5;
-    final comment = TextEditingController();
-
-    final accepted = await showDialog<bool>(
+    final result = await showModalBottomSheet<_ReviewResult>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialog) => AlertDialog(
-          title: const Text('تقييم الزيارة'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Wrap(
-                alignment: WrapAlignment.center,
-                children: List.generate(
-                  5,
-                      (i) => IconButton(
-                    onPressed: () => setDialog(() => rating = i + 1),
-                    icon: Icon(
-                      i < rating
-                          ? Icons.star_rounded
-                          : Icons.star_outline_rounded,
-                      color: AppColors.gold,
-                      size: 30,
-                    ),
-                  ),
-                ),
-              ),
-              TextField(
-                controller: comment,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'اكتبي رأيك (اختياري)',
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('إلغاء'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('إرسال التقييم'),
-            ),
-          ],
-        ),
-      ),
+      isScrollControlled: true,
+      useSafeArea: false,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black54,
+      builder: (_) => const _ReviewBottomSheet(),
     );
 
-    if (accepted == true &&
-        await c.submitReview(
-          widget.bookingId,
-          rating: rating,
-          comment: comment.text,
-        )) {
-      await load();
-    }
+    if (!mounted || result == null) return;
 
-    comment.dispose();
+    final success = await c.submitReview(
+      widget.bookingId,
+      rating: result.rating,
+      comment: result.comment,
+    );
+
+    if (success && mounted) await load();
   }
 
   Future<void> _reschedule() async {
@@ -776,7 +616,6 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
 
     c.selectedStaffId.value = null;
     await c.fetchDays(serviceId);
-
     if (!mounted) return;
 
     if (c.days.isEmpty) {
@@ -801,7 +640,6 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
         startsAt: selected,
         staffId: c.selectedStaffId.value,
       );
-
       if (ok) await load();
     }
   }
@@ -812,9 +650,12 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
     final staff = _map(data['staff']);
     final timelineWidgets = _timelineWidgets();
     final statusColor = _statusColor();
-
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios),
+          onPressed: () => Navigator.pop(context),
+        ),
         title: const Text('تفاصيل الحجز'),
         actions: [
           IconButton(
@@ -836,44 +677,99 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
             Container(
               padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
-                color: AppColors.primaryDark,
+                gradient: LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: <Color>[
+                    AppColors.primaryDark,
+                    AppColors.action,
+                  ],
+                ),
                 borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: AppColors.mint.withValues(alpha: .75),
+                  width: 1,
+                ),
+                boxShadow: <BoxShadow>[
+                  BoxShadow(
+                    color: AppColors.primaryDark.withValues(alpha: .16),
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'رقم الحجز',
-                    style: TextStyle(color: Colors.white70),
+                  Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: .13),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.confirmation_number_outlined,
+                          color: AppColors.mint,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      const Text(
+                        'رقم الحجز',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 12),
                   Text(
                     _s(data['number'] ?? data['code'] ?? data['id']),
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 28,
+                      letterSpacing: .5,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 6,
+                      horizontal: 12,
+                      vertical: 7,
                     ),
                     decoration: BoxDecoration(
-                      color: statusColor.withValues(alpha: .20),
+                      color: AppColors.mint.withValues(alpha: .14),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: statusColor.withValues(alpha: .45),
+                        color: AppColors.mint.withValues(alpha: .45),
                       ),
                     ),
-                    child: Text(
-                      _statusLabel(_currentStatusValue),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          (_currentStatusValue?.toString().toLowerCase() ?? '').contains('confirm') ||
+                              (_currentStatusValue?.toString().toLowerCase() ?? '').contains('مؤكد')
+                              ? Icons.check_circle_rounded
+                              : Icons.info_outline_rounded,
+                          color: AppColors.mint,
+                          size: 15,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          _statusLabel(_currentStatusValue),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -892,10 +788,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
               ),
             ),
             _detail('الموعد', _appointmentText()),
-            _detail(
-              'المدة',
-              _durationText() ?? 'المدة غير متاحة من الخادم',
-            ),
+            _detail('المدة', _durationText() ?? 'المدة غير متاحة من الخادم'),
             _detail(
               'السعر',
               _s(
@@ -964,9 +857,8 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
   }
 
   Widget _qrImageIfSupported(dynamic value) {
-    // لا نعرض رمز QR وهميًا؛ نعرض صورة فعلية فقط إذا أعادها الخادم.
+    // لا نعرض رمز QR وهميًا؛ لا نعرض إلا صورة فعلية من الخادم.
     dynamic source = value;
-
     if (value is Map) {
       source = value['image_url'] ??
           value['url'] ??
@@ -1101,9 +993,7 @@ class _ReschedulePicker extends StatelessWidget {
                       children: controller.days.map((day) {
                         final date = '${day.raw['date'] ?? ''}';
                         final count =
-                            int.tryParse('${day.raw['slots_count'] ?? 0}') ??
-                                0;
-
+                            int.tryParse('${day.raw['slots_count'] ?? 0}') ?? 0;
                         return ListTile(
                           title: Text('${day.raw['label'] ?? date}'),
                           subtitle: Text('$count مواعيد متاحة'),
@@ -1136,9 +1026,7 @@ class _ReschedulePicker extends StatelessWidget {
                       return Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: ActionChip(
-                          label: Text(
-                            '${slot.raw['time'] ?? slot.name}',
-                          ),
+                          label: Text('${slot.raw['time'] ?? slot.name}'),
                           onPressed: () {
                             final startsAt = slot.raw['starts_at'];
                             if (startsAt != null) {
@@ -1148,6 +1036,162 @@ class _ReschedulePicker extends StatelessWidget {
                         ),
                       );
                     }).toList(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+class _ReviewResult {
+  const _ReviewResult({required this.rating, required this.comment});
+  final int rating;
+  final String comment;
+}
+
+/// Bottom sheet matching the supplied review design. The text controller is
+/// owned by this widget and disposed only when the sheet itself is disposed.
+class _ReviewBottomSheet extends StatefulWidget {
+  const _ReviewBottomSheet({super.key});
+
+  @override
+  State<_ReviewBottomSheet> createState() => _ReviewBottomSheetState();
+}
+
+class _ReviewBottomSheetState extends State<_ReviewBottomSheet> {
+  final TextEditingController _commentController = TextEditingController();
+  int _rating = 5;
+  bool _attemptedSubmit = false;
+
+  static const Color _wine = Color(0xFF91475F);
+  static const Color _gold = Color(0xFFD1A044);
+  static const Color _line = Color(0xFFEAD9DE);
+  static const Color _ink = Color(0xFF34272B);
+  static const Color _muted = Color(0xFF9A858B);
+
+  @override
+  void dispose() {
+    _commentController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    setState(() => _attemptedSubmit = true);
+    if (_rating < 1 || _rating > 5) return;
+    Navigator.of(context).pop(
+      _ReviewResult(rating: _rating, comment: _commentController.text.trim()),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 24),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFC9BEC1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'كيف كانت زيارتك؟',
+                  style: TextStyle(
+                    color: _ink,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(5, (index) {
+                    final selected = index < _rating;
+                    return IconButton(
+                      visualDensity: VisualDensity.compact,
+                      tooltip: '${index + 1} نجوم',
+                      onPressed: () => setState(() => _rating = index + 1),
+                      icon: Icon(
+                        selected ? Icons.star_rounded : Icons.star_rounded,
+                        color: selected ? _gold : const Color(0xFFE7DDE0),
+                        size: 30,
+                      ),
+                    );
+                  }),
+                ),
+                if (_attemptedSubmit && _rating == 0)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 7),
+                    child: Text(
+                      'اختاري عدد النجوم أولًا',
+                      style: TextStyle(color: Colors.red, fontSize: 11),
+                    ),
+                  ),
+                const SizedBox(height: 4),
+                TextField(
+                  controller: _commentController,
+                  minLines: 2,
+                  maxLines: 3,
+                  textInputAction: TextInputAction.newline,
+                  decoration: InputDecoration(
+                    hintText: 'شارِكينا رأيك (اختياري)',
+                    hintStyle: const TextStyle(color: _muted, fontSize: 12),
+                    filled: true,
+                    fillColor: const Color(0xFFFFFCFD),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 13,
+                      vertical: 12,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: _line),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: _wine, width: 1.2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: ElevatedButton(
+                    onPressed: _submit,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _wine,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                    ),
+                    child: const Text(
+                      'إرسال التقييم',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
                   ),
                 ),
               ],
