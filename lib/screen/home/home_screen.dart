@@ -98,7 +98,7 @@ class HomeScreen extends StatelessWidget {
                             transition: Transition.rightToLeft,
                           ),
                           onLogoTap: () => Get.to(
-                                () => _PlaceDetailsScreen(
+                                () => PlaceDetailsScreen(
                               initialPlace: Map<String, dynamic>.from(
                                 controller.place,
                               ),
@@ -860,16 +860,18 @@ class _Header extends StatelessWidget {
 // تفاصيل المنشأة القادمة من API
 // -----------------------------------------------------------------------------
 
-class _PlaceDetailsScreen extends StatefulWidget {
-  const _PlaceDetailsScreen({required this.initialPlace});
+class PlaceDetailsScreen extends StatefulWidget {
+  const PlaceDetailsScreen({
+    super.key,
+    required this.initialPlace,
+  });
 
   final Map<String, dynamic> initialPlace;
 
   @override
-  State<_PlaceDetailsScreen> createState() => _PlaceDetailsScreenState();
+  State<PlaceDetailsScreen> createState() => _PlaceDetailsScreenState();
 }
-
-class _PlaceDetailsScreenState extends State<_PlaceDetailsScreen> {
+class _PlaceDetailsScreenState extends State<PlaceDetailsScreen> {
   late Future<Map<String, dynamic>> _future;
 
   @override
@@ -2190,7 +2192,7 @@ class _HomeHeroState extends State<_HomeHero> {
         route.contains('best-time') ||
         route.contains('insights')) {
       Get.to(
-            () => const _BusyHoursScreen(),
+            () => const BusyHoursScreen(),
         transition: Transition.rightToLeft,
       );
     } else if (route.contains('queue') || route.contains('live')) {
@@ -2301,7 +2303,7 @@ class _HomeHeroState extends State<_HomeHero> {
         route.contains('about') ||
         route.contains('details')) {
       Get.to(
-            () => _PlaceDetailsScreen(
+            () => PlaceDetailsScreen(
           initialPlace: Map<String, dynamic>.from(widget.place),
         ),
         transition: Transition.rightToLeft,
@@ -2878,7 +2880,7 @@ class _BestVisitTimeCard extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(21),
         onTap: () => Get.to(
-              () => const _BusyHoursScreen(),
+              () => const  BusyHoursScreen(),
           transition: Transition.rightToLeft,
         ),
         child: Container(
@@ -2932,14 +2934,14 @@ class _BestVisitTimeCard extends StatelessWidget {
 }
 
 
-class _BusyHoursScreen extends StatefulWidget {
-  const _BusyHoursScreen();
+class BusyHoursScreen extends StatefulWidget {
+  const BusyHoursScreen({super.key});
 
   @override
-  State<_BusyHoursScreen> createState() => _BusyHoursScreenState();
+  State<BusyHoursScreen> createState() => _BusyHoursScreenState();
 }
 
-class _BusyHoursScreenState extends State<_BusyHoursScreen> {
+class _BusyHoursScreenState extends State<BusyHoursScreen> {
   static const Color _background = Color(0xFFF7FFFC);
   static const Color _green = Color(0xFF238778);
   static const Color _mint = Color(0xFFB7FBED);

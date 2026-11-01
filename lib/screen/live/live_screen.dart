@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -7,7 +6,6 @@ import 'package:get/get.dart';
 import '../../api/api_client.dart';
 import '../../api/api_settings.dart';
 import '../../preferences/user_getstorage.dart';
-import '../../utils/app_colors.dart';
 import '../../utils/route_observer.dart';
 import '../../widget/states.dart';
 import '../auth/login_screen.dart';
@@ -51,6 +49,17 @@ class _LiveScreenState extends State<LiveScreen> with RouteAware {
   bool _routeCurrent = true;
 
   bool get _shouldPoll => widget.active && _routeCurrent;
+
+  // Dori Live Screen Theme
+  static const Color _bg = Color(0xFFF7FFFC);
+  static const Color _rose = Color(0xFF238778);
+  static const Color _roseDark = Color(0xFF1B6F65);
+  static const Color _mint = Color(0xFFB7FBED);
+  static const Color _green = Color(0xFF238778);
+  static const Color _ink = Color(0xFF243B3A);
+  static const Color _muted = Color(0xFF718583);
+  static const Color _line = Color(0xFFDCEFEA);
+  static const Color _pink = Color(0xFFFACBEF);
 
   @override
   void initState() {
@@ -151,8 +160,6 @@ class _LiveScreenState extends State<LiveScreen> with RouteAware {
     super.dispose();
   }
 
-  /// Removes known API response envelopes without unwrapping
-  /// arbitrary business data.
   dynamic _unwrapEnvelope(dynamic value) {
     var current = value;
 
@@ -209,8 +216,6 @@ class _LiveScreenState extends State<LiveScreen> with RouteAware {
 
     var board = Map<String, dynamic>.from(unwrapped);
 
-    // Support the documented board wrappers while preserving
-    // explicit fields at the top level.
     for (final key in [
       'queue',
       'board',
@@ -230,8 +235,7 @@ class _LiveScreenState extends State<LiveScreen> with RouteAware {
   }
 
   Future<void> _loadPlaceInfo({bool force = false}) async {
-    if (_placeInfoLoading ||
-        (_placeInfoLoaded && !force)) {
+    if (_placeInfoLoading || (_placeInfoLoaded && !force)) {
       return;
     }
 
@@ -254,22 +258,21 @@ class _LiveScreenState extends State<LiveScreen> with RouteAware {
             queueConfig['enabled'] is bool) {
           _queueEnabled = queueConfig['enabled'] as bool;
         } else {
-          _queueEnabled =
+          _queueEnabled = _readBool(
+            queueConfig,
+            [
+              'enabled',
+              'is_enabled',
+              'queue_enabled',
+            ],
+          ) ??
               _readBool(
-                queueConfig,
+                placeInfo,
                 [
-                  'enabled',
-                  'is_enabled',
                   'queue_enabled',
+                  'is_queue_enabled',
                 ],
-              ) ??
-                  _readBool(
-                    placeInfo,
-                    [
-                      'queue_enabled',
-                      'is_queue_enabled',
-                    ],
-                  );
+              );
         }
 
         _placeOpenNow = placeInfo['open_now'] is bool
@@ -279,8 +282,7 @@ class _LiveScreenState extends State<LiveScreen> with RouteAware {
         placeInfoError = '';
         _placeInfoLoaded = true;
       } else {
-        placeInfoError =
-        'تعذر قراءة إعدادات المنشأة من الخادم.';
+        placeInfoError = 'تعذر قراءة إعدادات المنشأة من الخادم.';
       }
     } catch (e) {
       placeInfoError = _message(e);
@@ -289,10 +291,7 @@ class _LiveScreenState extends State<LiveScreen> with RouteAware {
     }
   }
 
-  bool? _readBool(
-      dynamic source,
-      List<String> keys,
-      ) {
+  bool? _readBool(dynamic source, List<String> keys) {
     if (source is! Map) return null;
 
     for (final key in keys) {
@@ -378,12 +377,8 @@ class _LiveScreenState extends State<LiveScreen> with RouteAware {
     });
 
     try {
-      // The place settings are the authoritative source for
-      // queue.enabled and open_now.
       await _loadPlaceInfo(force: !silent);
 
-      // The public queue and personal ticket are independent:
-      // a personal-ticket error must not hide the public board.
       try {
         final result = await ApiClient.instance.get(
           ApiSettings.queue,
@@ -396,8 +391,7 @@ class _LiveScreenState extends State<LiveScreen> with RouteAware {
           queue = payload;
         } else {
           queue = {};
-          boardError =
-          'وصل رد الدور من الخادم بصيغة غير متوقعة.';
+          boardError = 'وصل رد الدور من الخادم بصيغة غير متوقعة.';
         }
       } catch (e) {
         boardError = _message(e);
@@ -422,7 +416,6 @@ class _LiveScreenState extends State<LiveScreen> with RouteAware {
     }
   }
 
-  /// Prevent overlapping personal-ticket requests.
   Future<bool> _refreshMyTicket() {
     final inFlight = _ticketRefreshFuture;
 
@@ -459,8 +452,6 @@ class _LiveScreenState extends State<LiveScreen> with RouteAware {
 
       final payload = _mapPayload(result['data']);
 
-      // data:null means that the user has no active ticket.
-      // Ignore responses that started before a ticket mutation.
       if (version == _ticketMutationVersion) {
         ticket = payload != null && payload.isNotEmpty
             ? payload
@@ -537,7 +528,6 @@ class _LiveScreenState extends State<LiveScreen> with RouteAware {
     setState(() => takingNumber = true);
 
     try {
-      // Verify server state first to avoid creating a duplicate ticket.
       final verified = await _refreshMyTicket();
 
       if (!verified) {
@@ -641,6 +631,9 @@ class _LiveScreenState extends State<LiveScreen> with RouteAware {
             child: const Text('العودة'),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: _rose,
+            ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('تأكيد الإلغاء'),
           ),
@@ -658,8 +651,6 @@ class _LiveScreenState extends State<LiveScreen> with RouteAware {
       );
 
       _ticketMutationVersion++;
-
-      // Only clear the ticket after the API confirms cancellation.
       ticket = null;
 
       if (mounted) {
@@ -671,6 +662,8 @@ class _LiveScreenState extends State<LiveScreen> with RouteAware {
       Get.snackbar(
         'تم إلغاء الرقم',
         'أكد الخادم إلغاء رقم الانتظار.',
+        backgroundColor: Colors.white,
+        colorText: _ink,
       );
     } catch (e) {
       Get.snackbar(
@@ -684,8 +677,6 @@ class _LiveScreenState extends State<LiveScreen> with RouteAware {
     }
   }
 
-  /// Convert API primitives, maps, and lists into readable display text.
-  /// An empty now_serving list is not displayed as [].
   String _displayValue(
       dynamic current, {
         required String emptyListLabel,
@@ -710,9 +701,7 @@ class _LiveScreenState extends State<LiveScreen> with RouteAware {
       )
           .toList();
 
-      return values.isEmpty
-          ? emptyListLabel
-          : values.join('، ');
+      return values.isEmpty ? emptyListLabel : values.join('، ');
     }
 
     if (current is Map) {
@@ -864,384 +853,636 @@ class _LiveScreenState extends State<LiveScreen> with RouteAware {
       fallback: '',
     );
 
-    if (serverStatus.isNotEmpty &&
-        serverStatus != '—') {
+    if (serverStatus.isNotEmpty && serverStatus != '—') {
       return serverStatus;
     }
 
     return 'تم تحميل معلومات الدور من الخادم';
   }
 
+  // ---------------------------------------------------------
+  // UI
+  // ---------------------------------------------------------
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      leading: IconButton(
-        icon: const Icon(Icons.arrow_back_ios),
-        onPressed: () => Navigator.pop(context),
-      ),
-      title: const Text('الدور الحي'),
-      actions: [
-        IconButton(
-          tooltip: 'تحديث البيانات',
-          onPressed: loading ? null : load,
-          icon: const Icon(Icons.refresh_rounded),
-        ),
-      ],
-    ),
-    body: loading && queue.isEmpty && boardError.isEmpty
-        ? const LoadingState(
-      label: 'جارٍ تحميل لوحة الدور...',
-    )
-        : boardError.isNotEmpty &&
-        queue.isEmpty &&
-        !_hasActiveTicket
-        ? ErrorState(
-      message: boardError,
-      onRetry: () => load(),
-    )
-        : RefreshIndicator(
-      onRefresh: () => load(),
-      child: ListView(
-        padding: const EdgeInsets.all(18),
-        children: [
-          if (boardError.isNotEmpty)
-            _inlineNotice(
-              boardError,
-              onRetry: () => load(),
-              danger: true,
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: _bg,
+        appBar: AppBar(
+          backgroundColor: _bg,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          centerTitle: true,
+          leading: IconButton(
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              size: 19,
+              color: _ink,
             ),
-          const Text(
-            'متابعة الدور في العيادة',
-            textAlign: TextAlign.right,
+            onPressed: () => Navigator.pop(context),
+          ),
+          title: const Text(
+            'المباشر',
             style: TextStyle(
-              fontSize: 21,
+              color: _ink,
+              fontSize: 16,
               fontWeight: FontWeight.w900,
-              color: AppColors.ink,
             ),
           ),
-          const SizedBox(height: 5),
-          const Text(
-            'تُحدّث اللوحة تلقائيًا كل 20 ثانية أثناء فتح هذه الشاشة.',
-            textAlign: TextAlign.right,
-            style: TextStyle(
-              color: AppColors.muted,
-              fontSize: 12,
+          actions: [
+            IconButton(
+              tooltip: 'تحديث البيانات',
+              onPressed: loading ? null : load,
+              icon: const Icon(
+                Icons.refresh_rounded,
+                color: _rose,
+              ),
             ),
-          ),
-          const SizedBox(height: 15),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: [
-                  AppColors.mint,
-                  Color(0xFFE9FFF8),
+          ],
+        ),
+        body: loading && queue.isEmpty && boardError.isEmpty
+            ? const LoadingState(
+          label: 'جارٍ تحميل لوحة الدور...',
+        )
+            : boardError.isNotEmpty &&
+            queue.isEmpty &&
+            !_hasActiveTicket
+            ? ErrorState(
+          message: boardError,
+          onRetry: () => load(),
+        )
+            : RefreshIndicator(
+          color: _rose,
+          backgroundColor: Colors.white,
+          onRefresh: () => load(),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(
+              16,
+              12,
+              16,
+              25,
+            ),
+            children: [
+              // Header
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'الدور الحي',
+                      style: TextStyle(
+                        color: _ink,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  const Icon(
+                    Icons.bolt_rounded,
+                    color: _rose,
+                    size: 23,
+                  ),
                 ],
               ),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: AppColors.line,
-              ),
-            ),
-            child: Column(
-              children: [
-                Row(
+
+              const SizedBox(height: 13),
+
+              if (boardError.isNotEmpty)
+                _inlineNotice(
+                  boardError,
+                  onRetry: load,
+                  danger: true,
+                ),
+
+              // Statistics card
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 13,
+                  horizontal: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(17),
+                  border: Border.all(color: _line),
+                ),
+                child: Column(
                   children: [
-                    Expanded(
-                      child: _metric(
-                        'يُخدم الآن',
-                        _servingValue,
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _metric(
+                            'يُخدم الآن',
+                            _servingValue,
+                          ),
+                        ),
+                        _metricDivider(),
+                        Expanded(
+                          child: _metric(
+                            'بانتظار',
+                            _waitingValue,
+                          ),
+                        ),
+                        _metricDivider(),
+                        Expanded(
+                          child: _metric(
+                            'الانتظار',
+                            _estimatedWaitValue,
+                          ),
+                        ),
+                      ],
                     ),
-                    Container(
-                      width: 1,
-                      height: 48,
-                      color: AppColors.action
-                          .withValues(alpha: .18),
-                    ),
-                    Expanded(
-                      child: _metric(
-                        'بانتظار الدور',
-                        _waitingValue,
-                      ),
-                    ),
-                    Container(
-                      width: 1,
-                      height: 48,
-                      color: AppColors.action
-                          .withValues(alpha: .18),
-                    ),
-                    Expanded(
-                      child: _metric(
-                        'الانتظار المتوقع',
-                        _estimatedWaitValue,
+                    const SizedBox(height: 9),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        _queueUnavailableReason ??
+                            'الدور متاح للاستقبال',
+                        style: TextStyle(
+                          color: _queueUnavailableReason != null
+                              ? Colors.red
+                              : _green,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    _queueStatusText,
-                    textAlign: TextAlign.right,
+              ),
+
+              const SizedBox(height: 12),
+
+              // Personal ticket
+              if (_hasActiveTicket)
+                _myTicketCard()
+              else if (_queueUnavailableReason != null)
+                _actionButton(
+                  label: _effectiveQueueEnabled == false
+                      ? 'الدور الحي غير مفعّل'
+                      : 'الاستقبال مغلق حاليًا',
+                  icon: Icons.event_busy_rounded,
+                  onPressed: null,
+                )
+              else if (!UserGetStorage().isLoggedIn)
+                  _actionButton(
+                    label: 'سجّلي الدخول لأخذ رقم',
+                    icon: Icons.login_rounded,
+                    onPressed: takeNumber,
+                  )
+                else
+                  _actionButton(
+                    label: takingNumber
+                        ? 'جارٍ تأكيد رقمك...'
+                        : 'احصلي على رقم انتظار',
+                    icon: Icons.add_rounded,
+                    onPressed: takingNumber || ticketLoading
+                        ? null
+                        : takeNumber,
+                  ),
+
+              const SizedBox(height: 19),
+
+              // Waiting list title
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'قائمة الانتظار',
+                      style: TextStyle(
+                        color: _ink,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    onPressed: load,
+                    icon: const Icon(
+                      Icons.refresh_rounded,
+                      color: _muted,
+                      size: 19,
+                    ),
+                  ),
+                  const Icon(
+                    Icons.notifications_active_rounded,
+                    color: _rose,
+                    size: 19,
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 5),
+
+              // Current queue information
+              _queueCard(),
+
+              const SizedBox(height: 12),
+
+              if (ticketError.isNotEmpty)
+                _inlineNotice(
+                  'تعذّر تحديث رقمك الشخصي: $ticketError',
+                  onRetry: () async {
+                    await _refreshMyTicket();
+                  },
+                  danger: true,
+                ),
+
+              if (ticketLoading &&
+                  UserGetStorage().isLoggedIn)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: LinearProgressIndicator(
+                    color: _rose,
+                    minHeight: 2,
+                  ),
+                ),
+
+              // Information box
+              Container(
+                padding: const EdgeInsets.all(13),
+                decoration: BoxDecoration(
+                  color: _pink,
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.favorite_rounded,
+                      color: _rose,
+                      size: 19,
+                    ),
+                    SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        'تابعي دورك مباشرة من التطبيق. يتم تحديث معلومات الانتظار تلقائيًا كل 20 ثانية.',
+                        style: TextStyle(
+                          color: _ink,
+                          fontSize: 11,
+                          height: 1.7,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              if (placeInfoError.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  placeInfoError,
+                  style: const TextStyle(
+                    color: Colors.red,
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _metricDivider() {
+    return Container(
+      height: 38,
+      width: 1,
+      color: _line,
+    );
+  }
+
+  Widget _metric(String label, String text) {
+    return Column(
+      children: [
+        Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w900,
+            color: _ink,
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 10,
+            color: _muted,
+            height: 1.3,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _myTicketCard() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [
+            _roseDark,
+            _rose,
+          ],
+          begin: Alignment.centerRight,
+          end: Alignment.centerLeft,
+        ),
+        borderRadius: BorderRadius.circular(17),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'رقم انتظارك',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 11,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${ticket!['label'] ?? ticket!['number'] ?? ticket!['ticket_number'] ?? '—'}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 29,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '${ticket!['ahead'] ?? ticket!['people_ahead'] ?? '—'}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const Text(
+                    'أشخاص أمامك',
                     style: TextStyle(
-                      color:
-                      _queueUnavailableReason != null
-                          ? AppColors.danger
-                          : AppColors.mintDark,
+                      color: Colors.white70,
+                      fontSize: 10,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // Fixed-width row to prevent infinite-width button constraints.
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'وقت الانتظار المتوقع: ${ticket!['estimated_wait_minutes'] ?? ticket!['estimated_wait'] ?? '—'} دقيقة',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+
+              // FIX: Give the button a finite width.
+              SizedBox(
+                width: 112,
+                child: OutlinedButton(
+                  onPressed: cancellingTicket ? null : cancelTicket,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    side: const BorderSide(color: Colors.white70),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: const Size(0, 40),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: cancellingTicket
+                      ? const SizedBox(
+                    width: 15,
+                    height: 15,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                      : const Text(
+                    'إلغاء رقمي',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-          if (ticketError.isNotEmpty)
-            _inlineNotice(
-              'تعذّر تحديث رقمك الشخصي: $ticketError',
-              onRetry: () async {
-                final ok =
-                await _refreshMyTicket();
-
-                if (mounted && !ok) {
-                  setState(() {});
-                }
-              },
-              danger: true,
-            ),
-          if (ticketLoading &&
-              UserGetStorage().isLoggedIn)
-            const Padding(
-              padding: EdgeInsets.symmetric(
-                vertical: 8,
               ),
-              child: LinearProgressIndicator(
-                minHeight: 2,
-              ),
-            ),
-          if (_hasActiveTicket)
-            Container(
-              padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topRight,
-                  end: Alignment.bottomLeft,
-                  colors: [
-                    AppColors.action,
-                    AppColors.mintDark,
-                  ],
-                ),
-                borderRadius:
-                BorderRadius.circular(24),
-              ),
-              child: Column(
-                crossAxisAlignment:
-                CrossAxisAlignment.end,
-                children: [
-                  const Text(
-                    'رقم انتظارك',
-                    style: TextStyle(
-                      color: Colors.white70,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${ticket!['label'] ?? ticket!['number'] ?? ticket!['ticket_number'] ?? '—'}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 34,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(height: 9),
-                  Text(
-                    'أمامك ${ticket!['ahead'] ?? ticket!['people_ahead'] ?? '—'} • انتظار متوقع ${ticket!['estimated_wait_minutes'] ?? ticket!['estimated_wait'] ?? '—'} دقيقة',
-                    textAlign: TextAlign.right,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      height: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: cancellingTicket
-                        ? null
-                        : cancelTicket,
-                    icon: cancellingTicket
-                        ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child:
-                      CircularProgressIndicator(
-                        strokeWidth: 2,
-                      ),
-                    )
-                        : const Icon(
-                      Icons.close_rounded,
-                    ),
-                    label: const Text(
-                      'إلغاء رقم الانتظار',
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: const BorderSide(
-                        color: Colors.white70,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            )
-          else if (_queueUnavailableReason != null)
-            FilledButton.icon(
-              onPressed: null,
-              icon: const Icon(
-                Icons.event_busy_rounded,
-              ),
-              label: Text(
-                _effectiveQueueEnabled == false
-                    ? 'الدور الحي غير مفعّل'
-                    : 'الاستقبال مغلق حاليًا',
-              ),
-            )
-          else if (!UserGetStorage().isLoggedIn)
-              FilledButton.icon(
-                onPressed: takeNumber,
-                icon: const Icon(Icons.login_rounded),
-                label: const Text(
-                  'سجّلي الدخول لأخذ رقم',
-                ),
-              )
-            else
-              FilledButton.icon(
-                onPressed:
-                takingNumber || ticketLoading
-                    ? null
-                    : takeNumber,
-                icon: takingNumber
-                    ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child:
-                  CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                )
-                    : const Icon(
-                  Icons.confirmation_number_outlined,
-                ),
-                label: Text(
-                  takingNumber
-                      ? 'جارٍ تأكيد رقمك...'
-                       : 'خذ رقمًا الآن',
-                ),
-              ),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppColors.palePink,
-              borderRadius:
-              BorderRadius.circular(17),
-            ),
-            child: Row(
-              crossAxisAlignment:
-              CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.info_outline_rounded,
-                  color: AppColors.action,
-                ),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: Text(
-                    _queueUnavailableReason ??
-                        'تُعرض بيانات الدور من الخادم مباشرة. لا يُعتمد أخذ الرقم أو إلغاؤه إلا بعد تأكيد الخادم.',
-                    textAlign: TextAlign.right,
-                    style: const TextStyle(
-                      color: AppColors.ink,
-                      fontSize: 12,
-                      height: 1.6,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            ],
           ),
         ],
       ),
-    ),
-  );
+    );
+  }
+
+  Widget _actionButton({
+    required String label,
+    required IconData icon,
+    required VoidCallback? onPressed,
+  }) {
+    return SizedBox(
+      height: 49,
+      width: double.infinity,
+      child: FilledButton.icon(
+        onPressed: onPressed,
+        icon: takingNumber
+            ? const SizedBox(
+          width: 17,
+          height: 17,
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: Colors.white,
+          ),
+        )
+            : Icon(icon, size: 19),
+        label: Text(
+          label,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        style: FilledButton.styleFrom(
+          backgroundColor: _rose,
+          disabledBackgroundColor: _line,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _queueCard() {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _line),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: _mint,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Text(
+                  'الدور الحالي',
+                  style: TextStyle(
+                    color: _green,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              const Text(
+                'يُخدم الآن',
+                style: TextStyle(
+                  color: _ink,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFB7FBED),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.access_time_rounded,
+                  color: _green,
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'الرقم الحالي: $_servingValue',
+                        style: const TextStyle(
+                          color: _ink,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'عدد المنتظرين: $_waitingValue',
+                        style: const TextStyle(
+                          color: _green,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const Icon(
+                Icons.info_outline_rounded,
+                color: _rose,
+                size: 16,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  _queueStatusText,
+                  style: const TextStyle(
+                    color: _muted,
+                    fontSize: 10,
+                    height: 1.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _inlineNotice(
       String message, {
         required Future<void> Function() onRetry,
         bool danger = false,
-      }) =>
-      Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: danger
-              ? AppColors.dangerSoft
-              : AppColors.successSoft,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                message,
-                textAlign: TextAlign.right,
-                style: TextStyle(
-                  color: danger
-                      ? AppColors.danger
-                      : AppColors.success,
-                  fontSize: 12,
-                  height: 1.5,
-                ),
+      }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: danger
+            ? const Color(0xFFFBE3E1)
+            : _mint,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              message,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                color: danger ? Colors.red : _green,
+                fontSize: 11,
+                height: 1.5,
               ),
             ),
-            IconButton(
-              onPressed: onRetry,
-              icon: Icon(
-                Icons.refresh_rounded,
-                color: danger
-                    ? AppColors.danger
-                    : AppColors.success,
-              ),
+          ),
+          IconButton(
+            onPressed: onRetry,
+            icon: Icon(
+              Icons.refresh_rounded,
+              color: danger ? Colors.red : _green,
             ),
-          ],
-        ),
-      );
-
-  Widget _metric(String label, String text) => Column(
-    children: [
-      Text(
-        text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w900,
-          color: AppColors.ink,
-        ),
+          ),
+        ],
       ),
-      const SizedBox(height: 5),
-      Text(
-        label,
-        textAlign: TextAlign.center,
-        style: const TextStyle(
-          fontSize: 10,
-          color: AppColors.muted,
-          height: 1.3,
-        ),
-      ),
-    ],
-  );
+    );
+  }
 }

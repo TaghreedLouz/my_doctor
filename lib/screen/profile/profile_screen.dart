@@ -1,15 +1,16 @@
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../api/api_client.dart';
 import '../../api/api_settings.dart';
 import '../../getx_controller/auth_getx_controller.dart';
+import '../../getx_controller/home_getx_controller.dart';
 import '../../preferences/user_getstorage.dart';
 import '../../utils/app_colors.dart';
 import '../auth/login_screen.dart';
 import '../auth/register_screen.dart';
 import '../home/catalog_screen.dart';
+import '../home/home_screen.dart';
 import '../notifications/notifications_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -22,24 +23,30 @@ class ProfileScreen extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
+        backgroundColor: AppColors.background,
         appBar: AppBar(
-          title: const Text('حسابي'),
+          backgroundColor: AppColors.background,
+          foregroundColor: AppColors.ink,
+          elevation: 0,
+          centerTitle: true,
+          title: const Text(
+            'حسابي',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+          ),
           actions: [
-            Obx(
-                  () => IconButton(
-                tooltip: 'تحديث بيانات الحساب',
-                onPressed: controller.isProfileLoading.value
-                    ? null
-                    : controller.fetchProfile,
-                icon: controller.isProfileLoading.value
-                    ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-                    : const Icon(Icons.refresh_rounded),
-              ),
-            ),
+            Obx(() => IconButton(
+              tooltip: 'تحديث بيانات الحساب',
+              onPressed: controller.isProfileLoading.value
+                  ? null
+                  : controller.fetchProfile,
+              icon: controller.isProfileLoading.value
+                  ? const SizedBox(
+                width: 19,
+                height: 19,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+                  : const Icon(Icons.refresh_rounded),
+            )),
           ],
         ),
         body: Obx(() {
@@ -49,22 +56,25 @@ class ProfileScreen extends StatelessWidget {
             return _SignedOutView(
               onLogin: () => Get.to(
                     () => LoginScreen(onAuthenticated: controller.fetchProfile),
+                transition: Transition.rightToLeft,
               ),
               onRegister: () => Get.to(
                     () => RegisterScreen(onAuthenticated: controller.fetchProfile),
+                transition: Transition.rightToLeft,
               ),
             );
           }
 
           final name = user?.name.trim().isNotEmpty == true
               ? user!.name.trim()
-              : 'مستخدم My Doctor';
+              : 'مستخدم دوري';
           final email = user?.email.trim() ?? '';
           final phone = user?.phone.trim() ?? '';
           final avatar = user?.avatar.trim() ?? '';
           final reliability = _asDouble(user?.reliability);
 
           return RefreshIndicator(
+            color: AppColors.primary,
             onRefresh: controller.fetchProfile,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -86,14 +96,22 @@ class ProfileScreen extends StatelessWidget {
                       name: user?.name ?? '',
                       phone: user?.phone ?? '',
                     ),
+                    transition: Transition.rightToLeft,
                   ),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 Container(
                   decoration: BoxDecoration(
                     color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(21),
                     border: Border.all(color: AppColors.line),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.ink.withValues(alpha: .025),
+                        blurRadius: 14,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
                   child: Column(
                     children: [
@@ -102,6 +120,7 @@ class ProfileScreen extends StatelessWidget {
                         title: 'الإشعارات',
                         onTap: () => Get.to(
                               () => const NotificationsScreen(),
+                          transition: Transition.rightToLeft,
                         ),
                       ),
                       _ProfileMenuTile(
@@ -109,30 +128,123 @@ class ProfileScreen extends StatelessWidget {
                         title: 'الفريق',
                         onTap: () => Get.to(
                               () => const CatalogScreen(doctors: true),
+                          transition: Transition.rightToLeft,
                         ),
                       ),
                       _ProfileMenuTile(
                         icon: Icons.star_border_rounded,
                         title: 'آراء العمليات',
-                        onTap: () => Get.to(() => const _ReviewsScreen()),
+                        onTap: () => Get.to(
+                              () => const _ReviewsScreen(),
+                          transition: Transition.rightToLeft,
+                        ),
                       ),
                       _ProfileMenuTile(
                         icon: Icons.insights_rounded,
                         title: 'أفضل وقت للزيارة',
-                        onTap: () => Get.to(() => const _BusyTimesScreen()),
+                        onTap: () => Get.to(
+                              () => const BusyHoursScreen(),
+                          transition: Transition.rightToLeft,
+                        ),
                         showDivider: false,
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
+                Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(19),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(19),
+                    onTap: () {
+                      final place = Get.isRegistered<HomeGetxController>()
+                          ? Map<String, dynamic>.from(
+                        Get.find<HomeGetxController>().place,
+                      )
+                          : <String, dynamic>{};
+                      Get.to(
+                            () => PlaceDetailsScreen(initialPlace: place),
+                        transition: Transition.rightToLeft,
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(15),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(19),
+                        border: Border.all(color: AppColors.line),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 52,
+                            height: 52,
+                            padding: const EdgeInsets.all(5),
+                            decoration: BoxDecoration(
+                              color: AppColors.mint.withValues(alpha: .35),
+                              borderRadius: BorderRadius.circular(15),
+                              border: Border.all(color: AppColors.line),
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(11),
+                              child: Image.asset(
+                                'assets/images/logo.png',
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, __, ___) => const Icon(
+                                  Icons.health_and_safety_rounded,
+                                  color: AppColors.primary,
+                                  size: 30,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'دوري — رعايتك الصحية',
+                                  style: TextStyle(
+                                    color: AppColors.ink,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                SizedBox(height: 5),
+                                Text(
+                                  'اضغطي للاطلاع على تفاصيل المنشأة وخدماتها ومعلومات التواصل.',
+                                  style: TextStyle(
+                                    color: AppColors.muted,
+                                    fontSize: 11,
+                                    height: 1.7,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Icon(
+                            Icons.arrow_forward_ios_outlined,
+                            color: AppColors.muted,
+                            size: 16,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.danger,
-                    side: const BorderSide(color: AppColors.line),
-                    minimumSize: const Size.fromHeight(50),
+                    backgroundColor: AppColors.surface,
+                    side: BorderSide(color: AppColors.line),
+                    minimumSize: const Size.fromHeight(49),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(15),
                     ),
                   ),
                   onPressed: () async {
@@ -140,18 +252,14 @@ class ProfileScreen extends StatelessWidget {
                       context: context,
                       builder: (dialogContext) => AlertDialog(
                         title: const Text('تسجيل الخروج'),
-                        content: const Text(
-                          'هل تريدين تسجيل الخروج من حسابك؟',
-                        ),
+                        content: const Text('هل تريدين تسجيل الخروج من حسابك؟'),
                         actions: [
                           TextButton(
-                            onPressed: () =>
-                                Navigator.pop(dialogContext, false),
+                            onPressed: () => Navigator.pop(dialogContext, false),
                             child: const Text('تراجع'),
                           ),
                           FilledButton(
-                            onPressed: () =>
-                                Navigator.pop(dialogContext, true),
+                            onPressed: () => Navigator.pop(dialogContext, true),
                             child: const Text('خروج'),
                           ),
                         ],
@@ -159,17 +267,17 @@ class ProfileScreen extends StatelessWidget {
                     );
                     if (confirmed == true) await controller.logout();
                   },
-                  icon: const Icon(Icons.logout_rounded),
-                  label: const Text('تسجيل الخروج'),
+                  icon: const Icon(Icons.logout_rounded, size: 18),
+                  label: const Text(
+                    'تسجيل الخروج',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 const Center(
                   child: Text(
-                    'My Doctor • منصة الحجوزات',
-                    style: TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 11,
-                    ),
+                    'دوري • منصة الحجوزات',
+                    style: TextStyle(color: AppColors.muted, fontSize: 10),
                   ),
                 ),
               ],
@@ -182,10 +290,7 @@ class ProfileScreen extends StatelessWidget {
 }
 
 class _SignedOutView extends StatelessWidget {
-  const _SignedOutView({
-    required this.onLogin,
-    required this.onRegister,
-  });
+  const _SignedOutView({required this.onLogin, required this.onRegister});
 
   final VoidCallback onLogin;
   final VoidCallback onRegister;
@@ -256,23 +361,29 @@ class _ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initial =
-    name.trim().isEmpty ? 'د' : name.trim().characters.first;
+    final initial = name.trim().isEmpty ? 'د' : name.trim().characters.first;
 
     return Container(
-      padding: const EdgeInsets.all(17),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
           colors: [
-            AppColors.mint,
-            AppColors.background,
-            AppColors.pink,
+            AppColors.pink.withValues(alpha: .48),
+            AppColors.surface,
+            AppColors.mint.withValues(alpha: .42),
           ],
         ),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(color: AppColors.line),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.ink.withValues(alpha: .025),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -333,10 +444,12 @@ class _ProfileHeader extends StatelessWidget {
               IconButton(
                 tooltip: 'تعديل بيانات الحساب',
                 onPressed: onEdit,
-                icon: const Icon(
-                  Icons.edit_outlined,
-                  color: AppColors.primary,
+                style: IconButton.styleFrom(
+                  backgroundColor: AppColors.surface.withValues(alpha: .85),
+                  foregroundColor: AppColors.primary,
+                  shape: const CircleBorder(),
                 ),
+                icon: const Icon(Icons.edit_outlined),
               ),
             ],
           ),
@@ -376,10 +489,7 @@ class _ProfileHeader extends StatelessWidget {
 }
 
 class _ProfileAvatar extends StatelessWidget {
-  const _ProfileAvatar({
-    required this.avatar,
-    required this.initial,
-  });
+  const _ProfileAvatar({required this.avatar, required this.initial});
 
   final String avatar;
   final String initial;
@@ -393,11 +503,10 @@ class _ProfileAvatar extends StatelessWidget {
           width: 62,
           height: 62,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => _initialAvatar(),
+          errorBuilder: (_, _, _) => _initialAvatar(),
         ),
       );
     }
-
     return _initialAvatar();
   }
 
@@ -416,10 +525,7 @@ class _ProfileAvatar extends StatelessWidget {
 }
 
 class _ProfileErrorNotice extends StatelessWidget {
-  const _ProfileErrorNotice({
-    required this.message,
-    required this.onRetry,
-  });
+  const _ProfileErrorNotice({required this.message, required this.onRetry});
 
   final String message;
   final Future<void> Function() onRetry;
@@ -434,10 +540,7 @@ class _ProfileErrorNotice extends StatelessWidget {
     ),
     child: Row(
       children: [
-        const Icon(
-          Icons.info_outline_rounded,
-          color: AppColors.danger,
-        ),
+        const Icon(Icons.info_outline_rounded, color: AppColors.danger),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -452,10 +555,7 @@ class _ProfileErrorNotice extends StatelessWidget {
         IconButton(
           tooltip: 'إعادة المحاولة',
           onPressed: () => onRetry(),
-          icon: const Icon(
-            Icons.refresh_rounded,
-            color: AppColors.danger,
-          ),
+          icon: const Icon(Icons.refresh_rounded, color: AppColors.danger),
         ),
       ],
     ),
@@ -485,17 +585,13 @@ class _ProfileMenuTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           child: Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: 17,
-              vertical: 15,
+              horizontal: 16,
+              vertical: 12,
             ),
             child: Row(
               children: [
-                // RTL: أيقونة الخيار يمينًا، والسهم يسارًا.
-                Icon(
-                  icon,
-                  color: AppColors.primary,
-                  size: 23,
-                ),
+                // With RTL: feature icon on the right, chevron on the left.
+                Icon(icon, color: AppColors.primary, size: 23),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
@@ -510,9 +606,9 @@ class _ProfileMenuTile extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 const Icon(
-                  Icons.chevron_left_rounded,
+                  Icons.arrow_forward_ios_outlined,
                   color: AppColors.muted,
-                  size: 23,
+                  size: 16,
                 ),
               ],
             ),
@@ -529,10 +625,7 @@ class _ProfileMenuTile extends StatelessWidget {
 }
 
 class _EditProfileScreen extends StatefulWidget {
-  const _EditProfileScreen({
-    required this.name,
-    required this.phone,
-  });
+  const _EditProfileScreen({required this.name, required this.phone});
 
   final String name;
   final String phone;
@@ -543,13 +636,10 @@ class _EditProfileScreen extends StatefulWidget {
 
 class _EditProfileScreenState extends State<_EditProfileScreen> {
   final _formKey = GlobalKey<FormState>();
-
   late final TextEditingController _nameController =
   TextEditingController(text: widget.name);
-
   late final TextEditingController _phoneController =
   TextEditingController(text: widget.phone);
-
   bool _saving = false;
 
   @override
@@ -561,16 +651,61 @@ class _EditProfileScreenState extends State<_EditProfileScreen> {
 
   Future<void> _save() async {
     if (_saving || !_formKey.currentState!.validate()) return;
-
     setState(() => _saving = true);
 
+    final authController = Get.find<AuthGetxController>();
+
     try {
-      final success = await Get.find<AuthGetxController>().updateProfile(
-        name: _nameController.text,
-        phone: _phoneController.text,
+      final success = await authController.updateProfile(
+        name: _nameController.text.trim(),
+        phone: _phoneController.text.trim(),
       );
 
-      if (success && mounted) Get.back();
+      if (!mounted) return;
+
+      if (success) {
+        // Refresh the profile data so the previous screen shows the new values.
+        await authController.fetchProfile();
+        if (!mounted) return;
+
+        Get.back();
+        Get.snackbar(
+          'تم بنجاح',
+          'تم تحديث بيانات حسابك بنجاح',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: AppColors.success.withValues(alpha: .12),
+          colorText: AppColors.ink,
+          margin: const EdgeInsets.all(16),
+          borderRadius: 14,
+          duration: const Duration(seconds: 3),
+          icon: const Icon(
+            Icons.check_circle_rounded,
+            color: AppColors.success,
+          ),
+        );
+      } else {
+        Get.snackbar(
+          'لم يتم التعديل',
+          'تعذّر حفظ التغييرات، يرجى المحاولة مرة أخرى.',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: AppColors.dangerSoft,
+          colorText: AppColors.danger,
+          margin: const EdgeInsets.all(16),
+          borderRadius: 14,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        Get.snackbar(
+          'حدث خطأ',
+          e.toString().replaceFirst('Exception: ', ''),
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: AppColors.dangerSoft,
+          colorText: AppColors.danger,
+          margin: const EdgeInsets.all(16),
+          borderRadius: 14,
+        );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -597,10 +732,7 @@ class _EditProfileScreenState extends State<_EditProfileScreen> {
                 ),
                 child: const Text(
                   'يمكن تعديل الاسم ورقم الهاتف فقط؛ البريد الإلكتروني مرتبط بحسابك.',
-                  style: TextStyle(
-                    color: AppColors.muted,
-                    height: 1.6,
-                  ),
+                  style: TextStyle(color: AppColors.muted, height: 1.6),
                 ),
               ),
               const SizedBox(height: 18),
@@ -611,8 +743,7 @@ class _EditProfileScreenState extends State<_EditProfileScreen> {
                   labelText: 'الاسم الكامل',
                   prefixIcon: Icon(Icons.person_outline_rounded),
                 ),
-                validator: (value) =>
-                value == null || value.trim().isEmpty
+                validator: (value) => value == null || value.trim().isEmpty
                     ? 'أدخلي الاسم الكامل'
                     : null,
               ),
@@ -627,31 +758,26 @@ class _EditProfileScreenState extends State<_EditProfileScreen> {
                   prefixIcon: Icon(Icons.phone_outlined),
                 ),
                 validator: (value) {
-                  final digits =
-                  (value ?? '').replaceAll(RegExp(r'\D'), '');
-                  return digits.length >= 6
-                      ? null
-                      : 'أدخلي رقم هاتف صحيحًا';
+                  final digits = (value ?? '').replaceAll(RegExp(r'\D'), '');
+                  return digits.length >= 6 ? null : 'أدخلي رقم هاتف صحيحًا';
                 },
               ),
               const SizedBox(height: 24),
-              Obx(
-                    () => FilledButton(
-                  onPressed: _saving || controller.isLoading.value
-                      ? null
-                      : _save,
-                  child: _saving || controller.isLoading.value
-                      ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                      : const Text('حفظ التعديلات'),
-                ),
-              ),
+              Obx(() => FilledButton(
+                onPressed: _saving || controller.isLoading.value
+                    ? null
+                    : _save,
+                child: _saving || controller.isLoading.value
+                    ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+                    : const Text('حفظ التعديلات'),
+              )),
             ],
           ),
         ),
@@ -680,21 +806,17 @@ class _ReviewsScreenState extends State<_ReviewsScreen> {
 
   dynamic _unwrap(dynamic value) {
     var current = value;
-
     for (var i = 0; i < 3; i++) {
       if (current is Map && current.containsKey('data')) {
         final keys = current.keys.map((key) => '$key').toSet();
         const envelopeKeys = {'data', 'meta', 'message', 'success'};
-
         if (keys.every(envelopeKeys.contains)) {
           current = current['data'];
           continue;
         }
       }
-
       break;
     }
-
     return current;
   }
 
@@ -711,7 +833,6 @@ class _ReviewsScreenState extends State<_ReviewsScreen> {
         ApiSettings.reviews,
         authenticated: false,
       );
-
       final payload = _unwrap(response['data']);
 
       if (payload is List) {
@@ -733,31 +854,19 @@ class _ReviewsScreenState extends State<_ReviewsScreen> {
   String _ratingText(dynamic value) {
     dynamic average = value;
     dynamic count;
-
     if (value is Map) {
-      average = value['average'] ??
-          value['avg'] ??
-          value['value'] ??
-          value['score'];
-
-      count = value['count'] ??
-          value['reviews_count'] ??
-          value['reviewsCount'];
+      average = value['average'] ?? value['avg'] ?? value['value'] ?? value['score'];
+      count = value['count'] ?? value['reviews_count'] ?? value['reviewsCount'];
     }
 
-    final parsed = average is num
-        ? average.toDouble()
-        : double.tryParse('$average');
-
-    final parsedCount =
-    count is num ? count.toInt() : int.tryParse('$count');
+    final parsed = average is num ? average.toDouble() : double.tryParse('$average');
+    final parsedCount = count is num ? count.toInt() : int.tryParse('$count');
 
     if (parsed == null || !parsed.isFinite || parsed <= 0) {
       return parsedCount != null && parsedCount > 0
           ? '$parsedCount تقييم'
           : 'لا يوجد تقييم';
     }
-
     return parsedCount != null && parsedCount > 0
         ? '${parsed.toStringAsFixed(1)} ($parsedCount)'
         : parsed.toStringAsFixed(1);
@@ -765,7 +874,6 @@ class _ReviewsScreenState extends State<_ReviewsScreen> {
 
   String _safeText(dynamic value, {String fallback = ''}) {
     if (value == null || value is Map || value is List) return fallback;
-
     final text = value.toString().trim();
     return text.isEmpty ? fallback : text;
   }
@@ -800,38 +908,25 @@ class _ReviewsScreenState extends State<_ReviewsScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
             itemCount: _reviews.length,
-            separatorBuilder: (_, __) =>
-            const SizedBox(height: 8),
+            separatorBuilder: (_, _) => const SizedBox(height: 8),
             itemBuilder: (context, index) {
               final item = _reviews[index];
-              if (item is! Map) {
-                return const SizedBox.shrink();
-              }
-
+              if (item is! Map) return const SizedBox.shrink();
               final row = Map<String, dynamic>.from(item);
-
               final customer = row['customer'] is Map
                   ? Map<String, dynamic>.from(row['customer'])
                   : <String, dynamic>{};
-
               final service = row['service'] is Map
                   ? Map<String, dynamic>.from(row['service'])
                   : <String, dynamic>{};
-
               final name = _safeText(
-                row['customer_name'] ??
-                    customer['name'] ??
-                    row['name'],
+                row['customer_name'] ?? customer['name'] ?? row['name'],
                 fallback: 'زائر',
               );
-
               final comment = _safeText(
-                row['comment'] ??
-                    row['review'] ??
-                    row['text'],
+                row['comment'] ?? row['review'] ?? row['text'],
                 fallback: 'لم يضف صاحب التقييم تعليقًا.',
               );
-
               final serviceName = _safeText(
                 service['name'] ?? row['service_name'],
               );
@@ -900,190 +995,8 @@ class _ReviewsScreenState extends State<_ReviewsScreen> {
   }
 }
 
-class _BusyTimesScreen extends StatefulWidget {
-  const _BusyTimesScreen();
-
-  @override
-  State<_BusyTimesScreen> createState() => _BusyTimesScreenState();
-}
-
-class _BusyTimesScreenState extends State<_BusyTimesScreen> {
-  bool _loading = true;
-  String _error = '';
-  Map<String, dynamic> _data = <String, dynamic>{};
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  dynamic _unwrap(dynamic value) {
-    var current = value;
-
-    for (var i = 0; i < 3; i++) {
-      if (current is Map && current.containsKey('data')) {
-        final keys = current.keys.map((key) => '$key').toSet();
-        const envelopeKeys = {'data', 'meta', 'message', 'success'};
-
-        if (keys.every(envelopeKeys.contains)) {
-          current = current['data'];
-          continue;
-        }
-      }
-
-      break;
-    }
-
-    return current;
-  }
-
-  Future<void> _load() async {
-    if (mounted) {
-      setState(() {
-        _loading = true;
-        _error = '';
-      });
-    }
-
-    try {
-      final response = await ApiClient.instance.get(
-        ApiSettings.busyHours,
-        authenticated: false,
-      );
-
-      final payload = _unwrap(response['data']);
-
-      _data = payload is Map
-          ? Map<String, dynamic>.from(payload)
-          : <String, dynamic>{};
-
-      if (_data.isEmpty) {
-        _error = 'لم تصل بيانات أوقات الزيارة من الخادم.';
-      }
-    } catch (e) {
-      _error = e.toString().replaceFirst('Exception: ', '').trim();
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  String _safeText(dynamic value, {String fallback = '—'}) {
-    if (value == null || value is Map || value is List) return fallback;
-
-    final text = value.toString().trim();
-    return text.isEmpty ? fallback : text;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final rawNow = _data['now'];
-    final now =
-    rawNow is Map ? Map<String, dynamic>.from(rawNow) : null;
-
-    final rawTimes = _data['best_times'];
-    final times = rawTimes is List ? rawTimes : <dynamic>[];
-
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('أفضل وقت للزيارة'),
-          actions: [
-            IconButton(
-              tooltip: 'تحديث البيانات',
-              onPressed: _loading ? null : _load,
-              icon: const Icon(Icons.refresh_rounded),
-            ),
-          ],
-        ),
-        body: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : _error.isNotEmpty
-            ? _RetryState(message: _error, onRetry: _load)
-            : RefreshIndicator(
-          onRefresh: _load,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(18),
-            children: [
-              if (now != null)
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.mint.withValues(alpha: .45),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AppColors.line),
-                  ),
-                  child: ListTile(
-                    leading: const Icon(
-                      Icons.access_time_rounded,
-                      color: AppColors.primary,
-                    ),
-                    title: const Text('حالة الازدحام الآن'),
-                    subtitle: Text(
-                      _safeText(now['label'] ?? now['status']),
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 12),
-              const Text(
-                'الأوقات المقترحة',
-                style: TextStyle(
-                  fontWeight: FontWeight.w900,
-                  fontSize: 18,
-                  color: AppColors.ink,
-                ),
-              ),
-              const SizedBox(height: 10),
-              if (times.isEmpty)
-                const _EmptyState(
-                  icon: Icons.calendar_month_outlined,
-                  message: 'لا توجد أوقات مقترحة حاليًا.',
-                )
-              else
-                ...times.map((item) {
-                  final row = item is Map
-                      ? Map<String, dynamic>.from(item)
-                      : <String, dynamic>{};
-
-                  final label = item is Map
-                      ? _safeText(
-                    row['label'] ??
-                        row['time'] ??
-                        row['day'],
-                  )
-                      : _safeText(item);
-
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.line),
-                    ),
-                    child: ListTile(
-                      leading: const Icon(
-                        Icons.check_circle_outline_rounded,
-                        color: AppColors.success,
-                      ),
-                      title: Text(label),
-                    ),
-                  );
-                }),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _RetryState extends StatelessWidget {
-  const _RetryState({
-    required this.message,
-    required this.onRetry,
-  });
+  const _RetryState({required this.message, required this.onRetry});
 
   final String message;
   final Future<void> Function() onRetry;
@@ -1095,19 +1008,12 @@ class _RetryState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.cloud_off_rounded,
-            color: AppColors.muted,
-            size: 42,
-          ),
+          const Icon(Icons.cloud_off_rounded, color: AppColors.muted, size: 42),
           const SizedBox(height: 12),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.ink,
-              height: 1.5,
-            ),
+            style: const TextStyle(color: AppColors.ink, height: 1.5),
           ),
           const SizedBox(height: 14),
           OutlinedButton.icon(
@@ -1122,10 +1028,7 @@ class _RetryState extends StatelessWidget {
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({
-    required this.icon,
-    required this.message,
-  });
+  const _EmptyState({required this.icon, required this.message});
 
   final IconData icon;
   final String message;
@@ -1133,10 +1036,7 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
     child: Padding(
-      padding: const EdgeInsets.symmetric(
-        vertical: 26,
-        horizontal: 18,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 18),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1145,10 +1045,7 @@ class _EmptyState extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.muted,
-              height: 1.5,
-            ),
+            style: const TextStyle(color: AppColors.muted, height: 1.5),
           ),
         ],
       ),
@@ -1157,10 +1054,7 @@ class _EmptyState extends StatelessWidget {
 }
 
 double? _asDouble(dynamic value) {
-  final result =
-  value is num ? value.toDouble() : double.tryParse('$value');
-
+  final result = value is num ? value.toDouble() : double.tryParse('$value');
   if (result == null || !result.isFinite) return null;
-
   return result.clamp(0.0, 100.0).toDouble();
 }
