@@ -1,4 +1,4 @@
-# med_link
+# my_doctor
 
 A new Flutter project.
 
