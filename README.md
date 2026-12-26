@@ -1,17 +1,55 @@
-# my_doctor
+# MyDoctor
 
-A new Flutter project.
+A Flutter app for booking clinic appointments. Patients browse services and doctors, pick an available day and time slot, book, and follow their bookings and the clinic's live queue.
 
-## Getting Started
+![Flutter](https://img.shields.io/badge/Flutter-Dart-02569B?logo=flutter&logoColor=white)
+![State](https://img.shields.io/badge/State-GetX-8A2BE2)
+![API](https://img.shields.io/badge/Backend-REST%20API-0B5D45)
+![i18n](https://img.shields.io/badge/Locales-AR%20%7C%20EN-F59E0B)
 
-This project is a starting point for a Flutter application.
+## Features
 
-A few resources to get you started if this is your first Flutter project:
+- **Sign up and log in** with a saved session.
+- **Home and catalog:** service categories, services and medical staff, each with a details screen.
+- **Booking:** choose an available day, then a free time slot, apply a coupon, and confirm.
+- **My bookings:** list and details of every booking, including the QR code the server issues for it.
+- **Waitlist** when no slot is free.
+- **Live queue:** take a ticket and follow your turn; the screen refreshes automatically.
+- **Reviews** for the clinic and for each service.
+- **Notifications** with "mark all as read".
+- **Profile** view and editing.
+- Arabic and English.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Tech stack
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+| Package | Purpose |
+|---|---|
+| `get` | State management, navigation, dependency injection |
+| `http` | REST API calls |
+| `get_storage` | Local session storage |
+| `flutter_screenutil` | Responsive sizing |
+| `cached_network_image` | Network images |
+| `intl`, `flutter_localizations` | Dates and localization |
+| `url_launcher` | Opening links and phone numbers |
+
+## Project structure
+
+```text
+lib/
+├── api/              # API client and endpoint settings
+├── getx_controller/  # auth, booking, catalog and home controllers
+├── models/           # data models
+├── preferences/      # local session storage
+├── screen/           # auth, home, booking, live queue, reviews, notifications, profile
+├── utils/            # colors and helpers
+└── widget/           # shared widgets
+```
+
+## Getting started
+
+```bash
+flutter pub get
+flutter run
+```
+
+The API base URL and clinic slug are set in `lib/api/api_settings.dart`.
